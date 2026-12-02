@@ -152,5 +152,5 @@ Rounds of [[Next Phase Plan — Engine v0.2 & Game 18]], in plan order.
 - [x] V2.2 runtime scene change *(ADR-054)*
 - [x] G2 Moon Gate on nodes; `make edit GAME=moon-gate` (closes Phase 9) *(2026-12-02: 3 `.escene` levels, pieces as class nodes until V3.3)*
 - [ ] V3.1 editor tile brush · V3.2 Play / Stop · V3.3 scene picker + instances
-- [ ] V2.3 `AnimatedSprite`, `SpriteFrames`, `Tween`
+- [x] V2.3 `AnimatedSprite`, `SpriteFrames`, `Tween` *(ADR-057; Jade Garden's `animation.rs` moved to `ember_stdlib::tween`)*
 - [ ] G3 chapters 1–2 in the editor · G4 menu, stars, chapter 3 · G5 web + tag `v0.2.0`

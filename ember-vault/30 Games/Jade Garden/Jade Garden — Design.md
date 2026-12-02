@@ -376,6 +376,11 @@ Fonctions pures sur `Grid` :
 `Bounce`, `Elastic`). Local au jeu — candidat extraction
 `ember_stdlib::animation` à la 2e occurrence.
 
+> [!note] v0.2 V2.3 (2026-12-02)
+> Extrait dans `ember_stdlib::tween` (ADR-057) ; `animation.rs` est
+> supprimé et `app.rs` utilise `Ease::QuadOut` (même courbe que
+> l'ancien `EaseOut`). Seul `EaseOut` était utilisé.
+
 ### 6.6 `juice.rs` — Feedback visuel
 
 Primitives :
