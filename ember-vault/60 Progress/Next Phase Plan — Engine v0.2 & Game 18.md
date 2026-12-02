@@ -4,7 +4,7 @@ aliases: ["v0.2 plan", "Engine v0.2 plan", "Game 18 plan"]
 tags: ["ember/progress", "ember/plan", "ember/v0.2"]
 created: "2026-11-27"
 phase: "v0.2 (V0–V3 engine · G1–G5 game)"
-estimate: "≈ 20 sessions"
+estimate: "≈ 23 sessions"
 ---
 
 # Engine v0.2 and Game 18 — a grid puzzle built in the editor
@@ -63,6 +63,9 @@ Live checklist: [[Roadmap Tracker]] · previous plan: [[Next Phase Plan — Migr
 | 8 | **Editor: tile brush** — palette panel, paint / erase / pick on the preview, undoable (ADR-045 commands) | levels are painted, not typed | V3.1 |
 | 9 | **Editor: Play / Stop** in the preview, restoring the document on Stop | stretch goal deferred since M1.4; testing a level without leaving the editor | V3.2 |
 | 10 | **Editor: open any scene of a game + place instances** (`instance:` of a sub-scene, grid snap) | Game 18 has ~30 level files and reusable pieces (stone, lantern) | V3.3 |
+| 11 | **Editor spec delta** `v0.2-ember-editor.md`: `Document`, commands and undo, panels, tile brush, Play / Stop, instances | the v0.2 spec has no editor file; V3.x needs a contract to build against (added 2026-12-02) | V3.0 |
+| 12 | **Persistent nodes across a scene change** (Godot's autoloads): nodes marked persistent survive `change_scene`, reachable by name from any scene | V2.2 left them out; G4's stars, progress and music must outlive each level (added 2026-12-02) | V2.4 |
+| 13 | **Ported games on the v0.2 APIs**: drop local `frame.rs` / `time` counters, local text helpers, hand-rolled class lookups | proves V1.1, V1.2 and V1.4 beyond Moon Gate; removes copies left after v0.1 (added 2026-12-02) | V4 |
 
 **Out** (stay v0.3+ candidates, per [[00-overview]] §5.2): wgpu backend, ECS, scripting, networking, 3D, scene/code hot reload, profiler UI, Windows CI, visual regression tests. Physics against tiles is out too: the puzzle moves on the grid, no bodies needed.
 
@@ -123,16 +126,27 @@ One round per session ([[Token Budget]] §2.1); each engine feature is its own r
 | **V2.1** ✅ | `TileSet` + `TileMap` node | engine | 2 | 053 | G2, V3.1 |
 | **V2.2** ✅ | Runtime scene change | engine | 1 | 054 | G4 |
 | **G2** ✅ | Game 18 on nodes: board as `TileMap`, pieces as plain class nodes (instances from V3.3), 3 hand-written levels; `make edit GAME=<slug>` opens them (**closes Phase 9**) | game | 1.5 | — | V3 |
+| **V3.0** ✅ | Editor spec delta `v0.2-ember-editor.md` (as built + V3.1–V3.3 to come) | docs | 0.5 | — | V3.1 |
 | **V3.1** | Editor tile brush | editor | 1.5 | 055 | G3 |
 | **V3.2** | Editor Play / Stop | editor | 1 | 056 | G3 |
 | **V3.3** | Editor: scene picker + instance placement; `Document` opens with an `AssetServer` and keeps `instance:` entries on save (nested nodes not written inline); Moon Gate's levels switch their pieces to `instance:` | editor | 1 | — | G3 |
 | **V2.3** | `AnimatedSprite`, `SpriteFrames`, stdlib `Tween` | engine | 1.5 | 057 | G3 |
+| **V2.4** | Persistent nodes across a scene change | engine | 1 | 058 | G4 |
 | **G3** | Chapters 1–2 made in the editor; art, animation, sounds | game + content | 2 | — | G4 |
 | **G4** | Menu, level select, stars, persistence; chapter 3 | game | 1.5 | — | G5 |
+| **V4** | Ported games on the v0.2 APIs (frame snapshot, text helpers, typed queries) | games, refactor | 1.5 | — | G5 |
 | **G5** | Web build + mobile shell, itch.io page ([[itch.io Release Media]]); tag `v0.2.0` | release | 1 | — | — |
-| | **Total** | | **≈ 20** | | |
+| | **Total** | | **≈ 23** | | |
 
-G1 needs no engine change, so it can run in parallel with V1.x (different files: a new `games/<slug>` vs `crates/`).
+G1 needs no engine change, so it can run in parallel with V1.x (different files: a new `games/<slug>` vs `crates/`). V4 touches only the 17 ported games, so it can run in parallel with any V3 or G round.
+
+## Rounds added on 2026-12-02 (V3.0, V2.4, V4)
+
+Chosen by the user after G2, to give v0.2 more weight before v0.3 is planned (options 1, 4 and 5 of the post-G2 review; the [[Refactor Research Recap 2026-12-02|research recap]]'s wgpu, Lua and ECS stay v0.3).
+
+- **V3.0 — Editor spec delta (0.5 session).** New `10 Engine Spec v0.2/v0.2-ember-editor.md`, listed in [[v0.2 Spec Index]]. Part 1, *as built*: editor as a library and a game's `ClassDB` (ADR-039), preview camera (ADR-040), `Document` and its commands with undo (ADR-045), lossless resave, typed inspector and `#[export(enum)]` (ADR-049), the panel nodes and their messages. Part 2, *to build*: the contracts for V3.1 tile brush, V3.2 Play / Stop and V3.3 scene picker + instances, each round filling in its ADR. Also fixes [[Doc–Code Discrepancies]] #16 (stray `---S`) in passing. No code.
+- **V2.4 — Persistent nodes (1 session, ADR-058).** A node marked persistent (from code, e.g. `tree.make_persistent(id)`, or `persistent: true` on a root-level `.escene` entry — to be settled by the ADR) lives outside the current scene's subtree and is not finalized by `apply_scene_change`; any scene reaches it by name (`ctx.persistent::<T>("Progress")`). Order: persistent nodes process before the scene, in the order they were added. Tests in `crates/ember-scene/tests/persistent_nodes.rs`: survives a chain of changes, keeps its groups and signal connections, `ready` once, removed explicitly, a failed change leaves it alone. Moon Gate's first user is G4's `Progress` node (stars, save data via `Persistence<T>`, music).
+- **V4 — Ported games on the v0.2 APIs (1.5 sessions).** Behaviour unchanged, tests untouched and green. (a) accretion and ember-wars drop `src/frame.rs` for `ctx.time()` / `frame()` / `pointer_world()` (ADR-050), and games with their own `time` / `elapsed` counters use `ctx.time()`; (b) the local `centered` / shadowed text helpers (air-hockey, asteroids, breakout, bullet-hell, freecell, memory, minesweeper, simon, and the `fonts.rs` / `ui` of jade-garden, pagoda, taiji, zhuo-ji) give way to `ember_stdlib::text` wherever the pixels match — a game keeps its own helper where they don't, with a comment why; (c) hand-written downcasts / class walks become `get_as` / `children_of` / `find_by_class` (ADR-051). One commit per game. Closes the "no game migrated yet" notes of V1.1, V1.2 and V1.4.
 
 ## G1 — Moon Gate rules (1 session) — ✅ done (2026-11-27)
 
@@ -174,11 +188,17 @@ G1 needs no engine change, so it can run in parallel with V1.x (different files:
 > [!note] As built
 > `games/moon-gate` gains a binary, `src/scene.rs` and its scenes. One level = one `.escene` (`scenes/levels/1-01`, `1-02`, `2-01`: the G1 drafts First Light, Two Lanterns, Heavy Stone). The root is a `Courtyard` (exports `title`, `par`). Its children are `Board`, a `TileMap` (ADR-053: `#` `.` `=` `x`, 48 px cells, `tile_set: "courtyard.etileset"`, procedural colours), and one node per piece: `Spirit`, `Lantern`, `Gate`, `Stone`, `Pool` (`pair`). Each piece exports `position`, the top-left of its cell. `read_level` turns the scene back into the G1 ASCII board (an empty cell reads as wall; a piece sits on floor or wall, so a gate can stand in the courtyard wall), so the rules, solver and par check stay one code path. In `ready` the `Courtyard` gives the board its tile set, reads the level and places the pieces; each move syncs the nodes (lantern `lit`, gate `open`, stones, torn bridges). Input comes from `actions.ron` (arrows/WASD + swipe, Z/U/Backspace undo, R restart, Enter/Space next, Escape quit), and `next` after a win calls `change_scene_with` (ADR-054) to build the following level, wrapping around after the last. The 480×480 canvas uses a virtual resolution, with the HUD drawn by `ember_stdlib::text`. Editor: `examples/edit.rs`. `make edit`'s `GAME_SCENE` now falls back to the first `scenes/levels/*.escene`, so `make edit GAME=moon-gate` opens 1-01 and `GAME_SCENE=games/moon-gate/scenes/levels/1-02.escene` opens another. **Changed from the plan (decided 2026-12-02):** levels hold the pieces as **plain class nodes**, not `instance:` entries. The editor's `Document` builds without an `AssetServer`, and resave writes nested nodes inline. `scenes/pieces/*.escene` are the templates. A test shows a level written with `instance:` reads the same board, so V3.3 switches the levels over when the editor keeps instances. Tests (19 new, 54 in the crate): `tests/level_scenes.rs` (each `.escene` solvable in exactly its `par` export and replays to a win; same boards as the G1 drafts; files on disk = `LEVEL_FILES`; tile set covers the board; piece templates; the `instance:` form; bad boards), `tests/scene.rs` (`SceneLoop` on mocks: slide, light, gate, undo, restart, push, all 3 levels played through with the scene change, HUD, quit), `tests/editor.rs` (every level and piece opens and saves byte-for-byte, `par` / `title` / `position` editable, a moved lantern saves, reloads and changes the board, the preview draws board and pieces). `ember-editor/tests/lossless.rs` lists the 8 new scenes. No engine change. **Left for you:** play `cargo run -p moon-gate` and `make edit GAME=moon-gate`, then `make pre-push` and push.
 
+## V3.0 — Editor spec delta (0.5 session) — ✅ done (2026-12-02)
+
+> [!note] As built
+> New [[v0.2-ember-editor]], listed in [[v0.2 Spec Index]]. **Part A, as built** (§1–8): entry point and `EditorConfig` (ADR-039), `Document` and lossless save, the five `Command`s (ADR-045), property kinds and the inspector's editors (ADR-049), the panel tree and its signals, shortcuts and the close prompt, the preview camera and pick (ADR-040), the test files, and the 7 limits after G2. **Part B, to build:** §9 tile brush (`Command::SetCells`, one per stroke; Paint / Erase / Pick; ADR-055), §10 Play / Stop (a separate play tree from `to_scene()`, the document untouched; F5; ADR-056), §11 scene picker + instances (`Document::open_with` and an `AssetServer`, resave keeps `instance:` with overrides only, instance contents locked in v0.2, `AddInstance`; ADR-059 if `ember-scene` needs one, since 057 / 058 are taken). Each section lists its **open** points for its ADR: where the editor gets a tile set, map resize, Alt key (missing from `ember-input`), how the play tree is stepped, muted audio. Found while writing: `Array` properties (a `TileMap`'s `rows`) are read-only in the inspector. Discrepancy #16 closed (the typo was already gone). [[ember-editor]] links the spec. No code.
+
 ## Definition of done (v0.2.0)
 
 - Every feature in the "In" table has an ADR, tests (headless on mocks), a `CHANGELOG.md` line, and a spec note (a new `10 Engine Spec v0.2/` folder holds the deltas against v0.1; v0.1's files stay frozen).
 - Game 18: ≥ 25 levels, all made with the editor, all proven solvable in par by the test; native + web; played by you before each push.
 - No game regressed: `make pre-push` green, the deprecated `Cooldown` aliases gone.
+- The v0.2 spec has an editor file (V3.0), and the ported games use the v0.2 APIs instead of their own copies (V4).
 - Tag `v0.2.0`.
 
 ## Open questions

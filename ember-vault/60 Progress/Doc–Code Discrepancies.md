@@ -26,7 +26,7 @@ Found while reading the specs against `main`. Most are fixed on the unmerged bra
 | 13 | [[15-input]] | action map (`action_pressed`, `action_axis`, RON) | not implemented | ✅ closed 2026-11-28 (V1.3, ADR-052): `ActionMap` (RON) + `ActionResolver`, `Input::action*`, swipes, `SceneLoop::with_action_map`; axes are two actions, no dead zones until gamepad axes exist ([[v0.2-15-input]]) |
 | 14 | [[21-ember-scene]], [[42-acceptance-tests]] §5.4 | `find_by_class`, `find_all_by_class` | missing | ✅ closed 2026-11-28 (V1.2, ADR-051): typed `NodeTree::find_by_class::<T>` / `find_all_by_class::<T>` / `children_of::<T>` / `get_as::<T>`, the `NodeContext` forms, and node groups |
 | 15 | `README.md`, [[Project Recap (version.txt)]] | 3-layer architecture; 1909/1941 tests | pre-engine snapshot (Session 17.9); no mention of the 10 new crates | ✅ README rewritten; `version.txt` moved to the vault |
-| 16 | [[Engine Spec Index]] §7 | — | stray `---S` before §8 (typo) | open |
+| 16 | [[Engine Spec Index]] §7 | — | stray `---S` before §8 (typo) | ✅ closed 2026-12-02 (V3.0): already gone from the file, a plain `---` rule |
 | 17 | [[41-migration-guide]] | per-PR migrations + `MIGRATION_LOG.md` | pong migrated in the scene-core branch; no `MIGRATION_LOG.md` | open |
 | 18 | `Makefile` | `CRATES := ember-core ember-stdlib ember-editor` | 12 crates exist | ✅ closed 2026-11-27 (M5.2): `Makefile` `ENGINE` lists all 12 crates (`test-engine`, `doc`); no `CRATES` left |
 | 19 | `RenderingServer::set_camera` | `DrawContext::world_to_screen`: `world - offset` | macroquad renderer drew at `world + offset` | ✅ fixed `e190c21` |
