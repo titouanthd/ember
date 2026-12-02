@@ -3,7 +3,6 @@
 //! A contemplative match-3 set in an abandoned imperial garden.
 //! The player restores the jades and recomposes a Tang poem.
 
-pub mod animation;
 pub mod app;
 pub mod audio;
 pub mod clock;
@@ -26,7 +25,6 @@ pub mod systems;
 pub mod tile_render;
 pub mod util;
 
-pub use animation::{Easing, Tween};
 pub use components::{GRID_H, GRID_W, JADE_TYPES, Jade, JadeShape, Tile};
 pub use grid::Grid;
 pub use level::{ChapterConfig, LevelConfig, Objective};

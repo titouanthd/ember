@@ -2,7 +2,6 @@
 //! epilogue, Halloween teaser) and every screen's drawing. Was
 //! `main.rs`; `scene.rs` runs it as a node.
 
-use crate::Easing;
 use crate::audio::MusicPlayer;
 use crate::components::{GRID_H, GRID_W};
 use crate::config::GameContext;
@@ -22,6 +21,7 @@ use crate::tile_render::{
 };
 use crate::util::fmt_time;
 use ember::prelude::*;
+use ember_stdlib::Ease;
 use ember_stdlib::fx;
 
 const EPILOGUE_FADE_IN: f32 = 1.2;
@@ -683,7 +683,7 @@ fn draw_epilogue(gfx: &mut dyn RenderingServer, _ctx: &GameContext, state: &AppS
 
         let char_start = i as f32 * EPILOGUE_CHAR_DELAY + line as f32 * EPILOGUE_LINE_PAUSE;
         let local = ((t - char_start) / EPILOGUE_CHAR_FADE).clamp(0.0, 1.0);
-        let alpha = Easing::EaseOut.apply(local);
+        let alpha = Ease::QuadOut.apply(local);
         if alpha <= 0.01 {
             continue;
         }
@@ -718,7 +718,7 @@ fn draw_epilogue(gfx: &mut dyn RenderingServer, _ctx: &GameContext, state: &AppS
 
         let pin_start = char_start + 0.30;
         let pin_local = ((t - pin_start) / 0.5).clamp(0.0, 1.0);
-        let pin_alpha = Easing::EaseOut.apply(pin_local);
+        let pin_alpha = Ease::QuadOut.apply(pin_local);
         if pin_alpha > 0.01
             && let Some(p) = poem::pinyin_at(i)
         {
@@ -733,7 +733,7 @@ fn draw_epilogue(gfx: &mut dyn RenderingServer, _ctx: &GameContext, state: &AppS
     }
 
     let prose_start = all_revealed_at + EPILOGUE_PROSE_DELAY;
-    let prose_alpha = Easing::EaseOut.apply(((t - prose_start) / 0.8).clamp(0.0, 1.0));
+    let prose_alpha = Ease::QuadOut.apply(((t - prose_start) / 0.8).clamp(0.0, 1.0));
 
     if prose_alpha > 0.01 {
         let footer_y = poem_y + 4.0 * line_spacing + 48.0;
@@ -765,7 +765,7 @@ fn draw_epilogue(gfx: &mut dyn RenderingServer, _ctx: &GameContext, state: &AppS
         for (i, line) in prose_lines.iter().enumerate() {
             let line_start = prose_start + i as f32 * 0.45;
             let line_local = ((t - line_start) / 0.6).clamp(0.0, 1.0);
-            let a = Easing::EaseOut.apply(line_local);
+            let a = Ease::QuadOut.apply(line_local);
             if a <= 0.01 {
                 continue;
             }
@@ -780,7 +780,7 @@ fn draw_epilogue(gfx: &mut dyn RenderingServer, _ctx: &GameContext, state: &AppS
     }
 
     let prompt_start = prose_start + 4.0 * 0.45 + 1.8;
-    let prompt_alpha = Easing::EaseOut.apply(((t - prompt_start) / 0.8).clamp(0.0, 1.0));
+    let prompt_alpha = Ease::QuadOut.apply(((t - prompt_start) / 0.8).clamp(0.0, 1.0));
 
     if prompt_alpha > 0.01 {
         let hint = "[Enter] return to menu";
@@ -1142,7 +1142,7 @@ fn draw_halloween_message(gfx: &mut dyn RenderingServer, vw: f32, vh: f32, t: f3
     let y_ember = base + 278.0;
     let y_year = base + 306.0;
 
-    let fade = |start: f32| -> f32 { Easing::EaseOut.apply(((t - start) / 0.9).clamp(0.0, 1.0)) };
+    let fade = |start: f32| -> f32 { Ease::QuadOut.apply(((t - start) / 0.9).clamp(0.0, 1.0)) };
 
     let centered =
         |gfx: &mut dyn RenderingServer, text: &str, y: f32, size: f32, color: Color, alpha: f32| {
@@ -1223,7 +1223,7 @@ fn draw_halloween_message(gfx: &mut dyn RenderingServer, vw: f32, vh: f32, t: f3
     centered(gfx, "Halloween 2026", y_year, 18.0, poem_gold, fade(4.9));
 
     // Blinking prompt.
-    let prompt_alpha = Easing::EaseOut.apply(((t - 5.7) / 0.8).clamp(0.0, 1.0));
+    let prompt_alpha = Ease::QuadOut.apply(((t - 5.7) / 0.8).clamp(0.0, 1.0));
     if prompt_alpha > 0.01 {
         let prompt = "[Enter]  return to menu";
         let d = gfx.measure_text(prompt, 13.0);
@@ -1694,7 +1694,7 @@ fn draw_won_overlay(
                 let offset = (global - from) as f32;
                 let local_t = ((elapsed - offset * CHAR_REVEAL_DURATION) / CHAR_REVEAL_DURATION)
                     .clamp(0.0, 1.0);
-                let alpha = Easing::EaseOut.apply(local_t);
+                let alpha = Ease::QuadOut.apply(local_t);
                 if alpha > 0.01
                     && let Some(c) = poem::char_at(global)
                 {
@@ -1716,7 +1716,7 @@ fn draw_won_overlay(
         let global = from + i;
         let local_t =
             ((elapsed - i as f32 * CHAR_REVEAL_DURATION) / CHAR_REVEAL_DURATION).clamp(0.0, 1.0);
-        let alpha = Easing::EaseOut.apply(local_t);
+        let alpha = Ease::QuadOut.apply(local_t);
         if alpha <= 0.01 {
             continue;
         }
