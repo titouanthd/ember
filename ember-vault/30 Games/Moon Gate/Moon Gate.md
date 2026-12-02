@@ -2,7 +2,7 @@
 title: "Moon Gate"
 tags: ["ember/game", "ember/hub", "game/moon-gate"]
 crate: "moon-gate"
-platform: "Rules only (native + web planned)"
+platform: "Native (web planned)"
 created: "2026-11-27"
 ---
 
@@ -10,10 +10,10 @@ created: "2026-11-27"
 
 | | |
 |---|---|
-| **Crate** | `games/moon-gate` (`cargo test -p moon-gate`; no binary until G2) |
-| **Platform** | Rules only for now; native + web (mobile swipe) planned for G5 |
-| **Engine bricks exercised** | None yet (pure rules). Planned: `TileMap`, instanced piece scenes, `AnimatedSprite`, `Tween`, input actions, `change_scene`, the editor's tile brush |
-| **Status** | G1 ✅ (2026-11-27): rules, undo, BFS solver, 8 draft levels, 35 tests |
+| **Crate** | `games/moon-gate`: `cargo run -p moon-gate`, `make edit GAME=moon-gate`, `cargo test -p moon-gate` |
+| **Platform** | Native (G2); web + mobile swipe planned for G5 |
+| **Engine bricks exercised** | `TileMap` + `TileSet` (board), `#[derive(Node)]` pieces, `.escene` levels opened by the editor, input action map (keys + swipe), `change_scene_with` (next level), virtual resolution, `ember_stdlib::text`. Planned: instanced piece scenes (V3.3), `AnimatedSprite`, `Tween`, the editor's tile brush |
+| **Status** | G1 ✅ (2026-11-27): rules, undo, BFS solver, 8 draft levels. G2 ✅ (2026-12-02): plays 3 `.escene` levels on the engine's nodes and opens them in the editor; 54 tests |
 
 Game 18: the first game designed for Ember, not ported to it. Name chosen by the user on 2026-11-27 (月门, the round gateway in a Chinese garden wall), in the line of [[Zhuo Ji]], [[Jade Garden]], [[Pagoda]] and [[Taiji]].
 

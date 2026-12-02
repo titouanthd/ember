@@ -5,10 +5,20 @@ for the Ember engine rather than ported to it. A paper-lantern spirit slides
 across ink-wash courtyards until something stops it; light every lantern to
 open the moon gate, then slide through it.
 
-**Status:** rules only (round G1 of the v0.2 plan). The crate is pure Rust
-with no engine runtime and no binary yet: the rules, an undo history, a BFS
-solver and eight draft levels. The node tree, `main.rs` and the `.escene`
-levels painted in the editor come in round G2.
+**Status:** round G2 of the v0.2 plan. The pure rules, undo and BFS solver
+(G1) run on the engine's nodes; three levels are `.escene` files that the
+editor opens.
+
+```sh
+cargo run -p moon-gate          # play: arrows / WASD / swipe, Z undo, R restart, Enter next, Esc quit
+make edit GAME=moon-gate        # edit level 1-01
+make edit GAME=moon-gate GAME_SCENE=games/moon-gate/scenes/levels/2-01.escene
+```
+
+Layout: `scenes/levels/<chapter>-<nn>.escene` (a `Courtyard` root with
+`title` and `par`, a `TileMap` board, piece nodes), `scenes/pieces/*.escene`
+(piece templates), `scenes/courtyard.etileset` (board colours),
+`actions.ron` (input).
 
 ## Rules
 
@@ -35,7 +45,10 @@ cargo test -p moon-gate
 
 - `src/*` unit tests: the level parser and the solver.
 - `tests/rules.rs`: one scenario per rule, plus undo / restart / par.
-- `tests/levels.rs`: every level is solvable in exactly its par, and each
-  chapter's new piece is needed.
+- `tests/levels.rs`: every G1 draft level is solvable in exactly its par, and
+  each chapter's new piece is needed.
+- `tests/level_scenes.rs`: every `.escene` level is solvable in its `par` export.
+- `tests/scene.rs`: the game on mocks (`SceneLoop`), all levels played through.
+- `tests/editor.rs`: every scene opens and saves unchanged in the editor.
 
 Design notes live in the vault: `ember-vault/30 Games/Moon Gate/`.
