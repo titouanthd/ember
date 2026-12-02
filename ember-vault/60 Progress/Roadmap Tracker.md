@@ -16,16 +16,16 @@ gantt
   P0 Foundations (done)  :done, p0, 2026-11-18, 1d
   P1 Scene core (done)   :done, p1, 2026-11-16, 3d
   P2 Serialization (done):done, p2, 2026-11-18, 7d
-  P3 Signals (85%)       :active, p3, 2026-11-18, 2d
+  P3 Signals (done)      :done, p3, 2026-11-18, 2d
   P4 Servers (done)      :done, p4, 2026-11-16, 3d
   section Tools
   P5 UI (done)           :done, p5, 2026-11-22, 3d
   P6 Editor (done)       :done, p6, 2026-11-24, 1d
   section Application
-  P7 Migration (17/17)    :active, p7, 2026-11-18, 13d
-  P8 Cleanup (10%)       :p8, after p7, 2d
+  P7 Migration (done)    :done, p7, 2026-11-18, 13d
+  P8 Cleanup (done)      :done, p8, after p7, 2d
   section Editor v2
-  P9 Editor v2 (0%)      :p9, after p7, 4d
+  P9 Editor v2 (done, 1 box → v0.2) :done, p9, after p7, 4d
 ```
 
 ## Phase 0 — Foundations ✅ closed 2026-11-22
@@ -53,7 +53,7 @@ gantt
 - [x] `SceneWriter` + `PackedScene::from_tree`: save → load → save round-trips (`d057b2c`)
 - [x] font / audio loaders and `AssetServer::reload_changed` hot reload (`a048f66`, ADR-038) — `tests/hot_reload.rs`
 
-## Phase 3 — Signals
+## Phase 3 — Signals ✅ closed 2026-11-27 (M4.1 `8b20132`: scene-declared connections)
 - [x] Pong paddle→score via signal (`PointScored`)
 - [x] deterministic dispatch order — `tests/signal_dispatch_order.rs`
 - [x] stale targets skipped — `tests/signal_stale_target.rs`
@@ -83,7 +83,7 @@ gantt
 - [x] edit `size` → preview updates *(tests ✅)*
 - [x] save round-trips *(tests ✅)*
 
-## Phase 7 — Migration
+## Phase 7 — Migration ✅ closed 2026-11-27 (17/17 games; ember-wars manual acceptance by the user)
 Per game: `main.rs` ≤ 10 lines · logic unchanged · scenarios green · no `macroquad`.
 - [x] snake *(`77d7694`: one root node; `main.rs` 5 lines; no macroquad; 7 `SceneLoop` tests)*
 - [x] pong *(`09dd9b8`: `Pong` root + `Scoreboard` via signals; `main.rs` 5 lines; no macroquad; 3 `SceneLoop` tests)*
