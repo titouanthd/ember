@@ -1,8 +1,8 @@
 //! Draft levels, two per piece, in the ASCII form of [`Level`].
 //!
-//! These prove the rules and the solver on real puzzles. From round G2 the
-//! levels live in `scenes/levels/<chapter>-<nn>.escene`, painted in the
-//! editor; the par check in `tests/levels.rs` moves with them.
+//! These prove the rules and the solver on real puzzles. Since round G2 the
+//! played levels are `scenes/levels/<chapter>-<nn>.escene` (see
+//! [`crate::scene`]); `tests/level_scenes.rs` checks they match these drafts.
 
 use crate::level::{Level, ParseError};
 

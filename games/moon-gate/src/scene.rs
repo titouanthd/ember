@@ -1,0 +1,654 @@
+//! Moon Gate on the engine's nodes (round G2). One level is one scene,
+//! `scenes/levels/<chapter>-<nn>.escene`:
+//!
+//! ```text
+//! Courtyard   root: title, par (exports); runs the rules on input
+//! ├─ Board    TileMap (ADR-053): walls `#`, floor `.`, bridges `=`, holes `x`
+//! ├─ Spirit   pieces, each at the `position` of its cell (top-left,
+//! ├─ Lantern    world units): Spirit, Lantern, Gate, Stone, Pool (`pair`)
+//! └─ Gate
+//! ```
+//!
+//! The pieces are plain class nodes for now; `scenes/pieces/*.escene` are
+//! their templates, placed as `instance:` once the editor can keep them
+//! (round V3.3). A level file is read back into the ASCII [`Level`] of
+//! round G1 ([`read_level`]), so the rules, the solver and the par check
+//! are the same code for both.
+//!
+//! In `ready` the `Courtyard` gives the board its tile set, reads the
+//! level and places the pieces; each move updates the piece nodes. When
+//! the gate is passed, `next` changes the scene to the next level
+//! (ADR-054).
+
+use crate::level::{Cell, Level, ParseError};
+use crate::rules::{Dir, Game};
+use ember::prelude::*;
+use ember_core::ClassDB;
+use ember_input::ActionMap;
+use ember_scene::{ClassDbNodes, PackedScene, SceneError, TileMap, TileSet};
+use std::collections::HashSet;
+use std::fmt;
+use std::sync::{Arc, OnceLock};
+
+/// The canvas every level is laid out on (virtual resolution, ADR-041).
+pub const CANVAS: Vec2 = Vec2::new(480.0, 480.0);
+/// The board's tile set (procedural colours, no atlas yet).
+pub const TILES: &str = include_str!("../scenes/courtyard.etileset");
+/// Keys and swipes (ADR-052).
+pub const ACTIONS: &str = include_str!("../actions.ron");
+
+/// A level scene built into the binary.
+#[derive(Debug, Clone, Copy)]
+pub struct LevelFile {
+    /// `<chapter>-<nn>`, the file name.
+    pub id: &'static str,
+    /// Path from the crate root.
+    pub path: &'static str,
+    pub text: &'static str,
+}
+
+macro_rules! level_file {
+    ($id:literal) => {
+        LevelFile {
+            id: $id,
+            path: concat!("scenes/levels/", $id, ".escene"),
+            text: include_str!(concat!("../scenes/levels/", $id, ".escene")),
+        }
+    };
+}
+
+/// Every level, in play order.
+pub const LEVEL_FILES: &[LevelFile] = &[
+    level_file!("1-01"),
+    level_file!("1-02"),
+    level_file!("2-01"),
+];
+
+/// The piece templates: class name, path from the crate root, text.
+pub const PIECE_FILES: &[(&str, &str, &str)] = &[
+    (
+        "Spirit",
+        "scenes/pieces/spirit.escene",
+        include_str!("../scenes/pieces/spirit.escene"),
+    ),
+    (
+        "Lantern",
+        "scenes/pieces/lantern.escene",
+        include_str!("../scenes/pieces/lantern.escene"),
+    ),
+    (
+        "Gate",
+        "scenes/pieces/gate.escene",
+        include_str!("../scenes/pieces/gate.escene"),
+    ),
+    (
+        "Stone",
+        "scenes/pieces/stone.escene",
+        include_str!("../scenes/pieces/stone.escene"),
+    ),
+    (
+        "Pool",
+        "scenes/pieces/pool.escene",
+        include_str!("../scenes/pieces/pool.escene"),
+    ),
+];
+
+const INK: Color = Color::new(0.08, 0.07, 0.11, 1.0);
+const PAPER: Color = Color::new(0.93, 0.9, 0.82, 1.0);
+const GLOW: Color = Color::new(1.0, 0.72, 0.3, 1.0);
+const EMBER: Color = Color::new(0.45, 0.16, 0.12, 1.0);
+const MOON: Color = Color::new(0.95, 0.93, 0.8, 1.0);
+
+// --- Pieces -----------------------------------------------------------
+
+macro_rules! piece {
+    ($(#[$doc:meta])* $ty:ident, $class:literal { $($(#[$fdoc:meta])* $field:ident : $fty:ty = $default:expr),* $(,)? }) => {
+        $(#[$doc])*
+        #[derive(Node)]
+        #[class_name = $class]
+        pub struct $ty {
+            pub name: String,
+            /// Top-left corner of the piece's cell, in world units.
+            #[export]
+            pub position: Vec2,
+            /// Cell size, copied from the board in `ready` (not saved).
+            pub size: f32,
+            $($(#[$fdoc])* pub $field: $fty,)*
+        }
+
+        impl Default for $ty {
+            fn default() -> Self {
+                Self {
+                    name: $class.into(),
+                    position: Vec2::ZERO,
+                    size: 48.0,
+                    $($field: $default,)*
+                }
+            }
+        }
+
+        impl $ty {
+            fn center(&self) -> Vec2 {
+                self.position + Vec2::splat(self.size / 2.0)
+            }
+        }
+    };
+}
+
+piece!(
+    /// The paper-lantern spirit the player slides.
+    Spirit, "Spirit" {}
+);
+piece!(
+    /// Lights when the spirit is next to it.
+    Lantern, "Lantern" { lit: bool = false }
+);
+piece!(
+    /// The moon gate: open once every lantern is lit.
+    Gate, "Gate" { open: bool = false }
+);
+piece!(
+    /// Pushed one cell by a slide into it.
+    Stone, "Stone" {}
+);
+
+/// An ink pool; the two pools with the same `pair` are twins.
+#[derive(Node)]
+#[class_name = "Pool"]
+pub struct Pool {
+    pub name: String,
+    /// Top-left corner of the pool's cell, in world units.
+    #[export]
+    pub position: Vec2,
+    /// 1–9, shared with its twin.
+    #[export]
+    pub pair: i32,
+    pub size: f32,
+}
+
+impl Default for Pool {
+    fn default() -> Self {
+        Self {
+            name: "Pool".into(),
+            position: Vec2::ZERO,
+            pair: 1,
+            size: 48.0,
+        }
+    }
+}
+
+impl Node for Spirit {
+    fn draw(&self, ctx: &mut DrawContext) {
+        let c = self.center();
+        let r = ctx.render();
+        r.draw_circle(c, self.size * 0.34, Color::new(1.0, 0.8, 0.45, 0.25));
+        r.draw_circle(c, self.size * 0.24, PAPER);
+        r.draw_circle(c, self.size * 0.1, GLOW);
+    }
+}
+
+impl Node for Lantern {
+    fn draw(&self, ctx: &mut DrawContext) {
+        let c = self.center();
+        let radii = Vec2::new(self.size * 0.26, self.size * 0.32);
+        let r = ctx.render();
+        if self.lit {
+            r.draw_circle(c, self.size * 0.48, Color::new(1.0, 0.7, 0.3, 0.3));
+            r.draw_ellipse(c, radii, 0.0, Color::new(0.9, 0.3, 0.15, 1.0));
+            r.draw_circle(c, self.size * 0.12, GLOW);
+        } else {
+            r.draw_ellipse(c, radii, 0.0, EMBER);
+        }
+        r.draw_line(
+            c - Vec2::new(0.0, radii.y + 4.0),
+            c - Vec2::new(0.0, radii.y),
+            3.0,
+            INK,
+        );
+    }
+}
+
+impl Node for Gate {
+    fn draw(&self, ctx: &mut DrawContext) {
+        let rect = Rect::new(self.position.x, self.position.y, self.size, self.size);
+        let c = self.center();
+        let r = ctx.render();
+        r.draw_rect(rect, INK);
+        let fill = if self.open {
+            MOON
+        } else {
+            Color::new(0.2, 0.2, 0.28, 1.0)
+        };
+        r.draw_circle(c, self.size * 0.4, fill);
+        r.draw_circle_outline(c, self.size * 0.4, 3.0, MOON);
+    }
+}
+
+impl Node for Stone {
+    fn draw(&self, ctx: &mut DrawContext) {
+        let c = self.center();
+        let r = ctx.render();
+        r.draw_circle(c, self.size * 0.38, Color::new(0.38, 0.38, 0.4, 1.0));
+        r.draw_circle(
+            c - Vec2::splat(self.size * 0.08),
+            self.size * 0.16,
+            Color::new(0.52, 0.52, 0.55, 1.0),
+        );
+    }
+}
+
+impl Node for Pool {
+    fn draw(&self, ctx: &mut DrawContext) {
+        let c = self.position + Vec2::splat(self.size / 2.0);
+        let r = ctx.render();
+        r.draw_ellipse(c, Vec2::new(self.size * 0.42, self.size * 0.32), 0.0, INK);
+        let label = self.pair.to_string();
+        ember_stdlib::text::centered(r, &label, c.x, c.y + 6.0, 18.0, PAPER);
+    }
+}
+
+// --- Reading a level scene ---------------------------------------------
+
+/// Why a level scene does not describe a playable board.
+#[derive(Debug, Clone, PartialEq)]
+pub enum BoardError {
+    /// The root has no `TileMap` child.
+    NoBoard,
+    /// A piece's cell is outside the board.
+    OffBoard(String),
+    /// A piece sits on an empty cell, a hole or a bridge.
+    BadGround(String),
+    /// Two pieces share a cell.
+    Overlap(String),
+    /// A pool's `pair` is not 1–9.
+    BadPair(String),
+    /// The board the scene describes breaks a rule of the parser.
+    Parse(ParseError),
+}
+
+impl fmt::Display for BoardError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NoBoard => write!(f, "the level has no TileMap board"),
+            Self::OffBoard(n) => write!(f, "`{n}` is outside the board"),
+            Self::BadGround(n) => write!(f, "`{n}` must sit on floor or wall"),
+            Self::Overlap(n) => write!(f, "`{n}` shares its cell with another piece"),
+            Self::BadPair(n) => write!(f, "`{n}` needs a pair from 1 to 9"),
+            Self::Parse(e) => write!(f, "{e:?}"),
+        }
+    }
+}
+
+impl std::error::Error for BoardError {}
+
+/// Where each piece node of a level is, for syncing them after a move.
+#[derive(Debug, Clone, Default)]
+pub struct Layout {
+    pub board: Option<NodeId>,
+    pub spirit: Option<NodeId>,
+    /// Lantern nodes, by cell.
+    pub lanterns: Vec<(Cell, NodeId)>,
+    /// Stone nodes, in the order of the level's start stones.
+    pub stones: Vec<NodeId>,
+    pub gates: Vec<NodeId>,
+    pub pools: Vec<NodeId>,
+}
+
+/// The ASCII board a level scene describes (the G1 text form) and where
+/// its piece nodes are. Pieces sit on floor (`.`) or wall (`#`, a gate
+/// in the courtyard wall); an empty board cell reads as wall.
+pub fn level_text(tree: &NodeTree, root: NodeId) -> Result<(String, Layout), BoardError> {
+    let mut layout = Layout::default();
+    let board_id = tree
+        .children(root)
+        .iter()
+        .copied()
+        .find(|&id| tree.get_as::<TileMap>(id).is_some())
+        .ok_or(BoardError::NoBoard)?;
+    layout.board = Some(board_id);
+    let board = tree
+        .get_as::<TileMap>(board_id)
+        .ok_or(BoardError::NoBoard)?;
+    let mut grid: Vec<Vec<char>> = board
+        .rows()
+        .iter()
+        .map(|row| {
+            row.chars()
+                .map(|c| if c == ' ' { '#' } else { c })
+                .collect()
+        })
+        .collect();
+    let mut taken = HashSet::new();
+    let mut stones = Vec::new();
+    for &id in tree.children(root) {
+        let Some(node) = tree.get(id) else { continue };
+        let any = node.as_any();
+        let (symbol, position) = if let Some(p) = any.downcast_ref::<Spirit>() {
+            layout.spirit = Some(id);
+            ('@', p.position)
+        } else if let Some(p) = any.downcast_ref::<Lantern>() {
+            ('L', p.position)
+        } else if let Some(p) = any.downcast_ref::<Gate>() {
+            layout.gates.push(id);
+            ('G', p.position)
+        } else if let Some(p) = any.downcast_ref::<Stone>() {
+            ('o', p.position)
+        } else if let Some(p) = any.downcast_ref::<Pool>() {
+            let digit = u32::try_from(p.pair)
+                .ok()
+                .filter(|d| (1..=9).contains(d))
+                .and_then(|d| char::from_digit(d, 10))
+                .ok_or_else(|| BoardError::BadPair(node.name().into()))?;
+            layout.pools.push(id);
+            (digit, p.position)
+        } else {
+            continue;
+        };
+        let name = node.name().to_string();
+        let cell = board
+            .world_to_cell(position + board.cell_size / 2.0)
+            .ok_or_else(|| BoardError::OffBoard(name.clone()))?;
+        let ground = grid
+            .get_mut(cell.1)
+            .and_then(|row| row.get_mut(cell.0))
+            .ok_or_else(|| BoardError::OffBoard(name.clone()))?;
+        if !taken.insert(cell) {
+            return Err(BoardError::Overlap(name));
+        }
+        if !matches!(*ground, '.' | '#') {
+            return Err(BoardError::BadGround(name));
+        }
+        *ground = symbol;
+        match symbol {
+            'L' => layout.lanterns.push((cell, id)),
+            'o' => stones.push((cell, id)),
+            _ => {}
+        }
+    }
+    // The rules keep stones sorted by cell.
+    stones.sort_by_key(|&(cell, _)| cell);
+    layout.stones = stones.into_iter().map(|(_, id)| id).collect();
+    let text = grid
+        .iter()
+        .map(|row| row.iter().collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n");
+    Ok((text, layout))
+}
+
+/// The [`Level`] a level scene describes.
+pub fn read_level(tree: &NodeTree, root: NodeId) -> Result<(Level, Layout), BoardError> {
+    let (text, layout) = level_text(tree, root)?;
+    let level = Level::parse(&text).map_err(BoardError::Parse)?;
+    Ok((level, layout))
+}
+
+// --- Courtyard (root) ----------------------------------------------------
+
+/// A level's root: its title and par, and the game being played on it.
+#[derive(Node)]
+#[class_name = "Courtyard"]
+pub struct Courtyard {
+    pub name: String,
+    #[export]
+    pub title: String,
+    /// The fewest moves that win; checked against the solver by the tests.
+    #[export]
+    pub par: i32,
+    /// Index in [`LEVEL_FILES`], set when the level is built.
+    pub index: usize,
+    pub game: Option<Game>,
+    pub layout: Layout,
+    /// Why the scene is not playable, shown instead of the board.
+    pub error: Option<String>,
+}
+
+impl Default for Courtyard {
+    fn default() -> Self {
+        Self {
+            name: "Courtyard".into(),
+            title: String::new(),
+            par: 0,
+            index: 0,
+            game: None,
+            layout: Layout::default(),
+            error: None,
+        }
+    }
+}
+
+impl Courtyard {
+    /// This level's id (`"1-02"`).
+    pub fn id(&self) -> &'static str {
+        LEVEL_FILES.get(self.index).map_or("?", |l| l.id)
+    }
+
+    fn par(&self) -> usize {
+        usize::try_from(self.par).unwrap_or(0)
+    }
+
+    /// Move every piece node to the state of the game.
+    fn sync(&self, tree: &mut NodeTree) {
+        let Some(game) = &self.game else { return };
+        let (level, state) = (game.level(), game.state());
+        let Some(board_id) = self.layout.board else {
+            return;
+        };
+        let Some(board) = tree.get_as_mut::<TileMap>(board_id) else {
+            return;
+        };
+        for (i, &cell) in level.bridges().iter().enumerate() {
+            let symbol = if state.is_torn(i) { 'x' } else { '=' };
+            board.set_cell(cell.0, cell.1, Some(symbol));
+        }
+        let size = board.cell_size.x;
+        let at = |cell: Cell| board.cell_to_world(cell.0, cell.1);
+        let spirit_at = at(state.spirit);
+        let stones: Vec<Vec2> = state.stones.iter().map(|&c| at(c)).collect();
+        let open = state.gate_open(level);
+        if let Some(s) = self
+            .layout
+            .spirit
+            .and_then(|id| tree.get_as_mut::<Spirit>(id))
+        {
+            s.position = spirit_at;
+            s.size = size;
+        }
+        for &(cell, id) in &self.layout.lanterns {
+            let lit = level
+                .lanterns()
+                .iter()
+                .position(|&c| c == cell)
+                .is_some_and(|i| state.is_lit(i));
+            if let Some(l) = tree.get_as_mut::<Lantern>(id) {
+                l.lit = lit;
+                l.size = size;
+            }
+        }
+        for (&id, &pos) in self.layout.stones.iter().zip(&stones) {
+            if let Some(s) = tree.get_as_mut::<Stone>(id) {
+                s.position = pos;
+                s.size = size;
+            }
+        }
+        for &id in &self.layout.gates {
+            if let Some(g) = tree.get_as_mut::<Gate>(id) {
+                g.open = open;
+                g.size = size;
+            }
+        }
+        for &id in &self.layout.pools {
+            if let Some(p) = tree.get_as_mut::<Pool>(id) {
+                p.size = size;
+            }
+        }
+    }
+
+    fn status(&self) -> String {
+        match &self.game {
+            None => String::new(),
+            Some(g) if g.is_won() && g.within_par(self.par()) => {
+                format!("Solved in par ({}). Enter: next", g.moves())
+            }
+            Some(g) if g.is_won() => {
+                format!("Solved in {} (par {}). Enter: next", g.moves(), self.par)
+            }
+            Some(g) => format!("moves {} / par {}", g.moves(), self.par),
+        }
+    }
+}
+
+impl Node for Courtyard {
+    fn ready(&mut self, ctx: &mut NodeContext) {
+        let me = ctx.current_id();
+        let tree = ctx.tree();
+        if let Some(board) = tree
+            .children(me)
+            .to_vec()
+            .into_iter()
+            .find(|&id| tree.get_as::<TileMap>(id).is_some())
+            && let Some(map) = tree.get_as_mut::<TileMap>(board)
+        {
+            map.set_tile_set(tile_set());
+        }
+        match read_level(tree, me) {
+            Ok((level, layout)) => {
+                self.game = Some(Game::new(level));
+                self.layout = layout;
+                self.error = None;
+                self.sync(tree);
+            }
+            Err(e) => self.error = Some(e.to_string()),
+        }
+    }
+
+    fn process(&mut self, _dt: f32, ctx: &mut NodeContext) {
+        let input = ctx.input();
+        if input.action_pressed("quit") {
+            ctx.quit();
+            return;
+        }
+        let dir = [
+            ("left", Dir::Left),
+            ("right", Dir::Right),
+            ("up", Dir::Up),
+            ("down", Dir::Down),
+        ]
+        .into_iter()
+        .find(|(a, _)| input.action_pressed(a))
+        .map(|(_, d)| d);
+        let (undo, restart, next) = (
+            input.action_pressed("undo"),
+            input.action_pressed("restart"),
+            input.action_pressed("next"),
+        );
+        let Some(game) = self.game.as_mut() else {
+            return;
+        };
+        if game.is_won() && next {
+            let index = (self.index + 1) % LEVEL_FILES.len();
+            ctx.change_scene_with(move |tree, lib| build_level(index, tree, lib.classes()?));
+            return;
+        }
+        let changed = if let Some(dir) = dir {
+            game.play(dir).is_ok()
+        } else if undo {
+            game.undo()
+        } else if restart {
+            game.restart();
+            true
+        } else {
+            false
+        };
+        if changed {
+            self.sync(ctx.tree());
+        }
+    }
+
+    fn draw_after_children(&self, ctx: &mut DrawContext) {
+        let cx = CANVAS.x / 2.0;
+        let r = ctx.render();
+        let title = format!("{} · {}", self.id(), self.title);
+        ember_stdlib::text::centered(r, &title, cx, 40.0, 28.0, PAPER);
+        let line = self.error.clone().unwrap_or_else(|| self.status());
+        ember_stdlib::text::centered(r, &line, cx, 72.0, 20.0, GLOW);
+        let hint = "arrows / swipe: slide · Z: undo · R: restart";
+        ember_stdlib::text::centered(r, hint, cx, CANVAS.y - 16.0, 16.0, MOON);
+    }
+}
+
+// --- Classes, levels, running ---------------------------------------------
+
+/// The node classes of Moon Gate's scenes, for loading and the editor.
+pub fn classes() -> ClassDB {
+    let mut db = ClassDB::new();
+    db.register_node::<Courtyard>();
+    db.register_node::<TileMap>();
+    db.register_node::<Spirit>();
+    db.register_node::<Lantern>();
+    db.register_node::<Gate>();
+    db.register_node::<Stone>();
+    db.register_node::<Pool>();
+    db
+}
+
+/// The board's tile set, parsed once.
+pub fn tile_set() -> Arc<TileSet> {
+    static SET: OnceLock<Arc<TileSet>> = OnceLock::new();
+    SET.get_or_init(|| Arc::new(TileSet::from_ron(TILES).expect("courtyard.etileset is valid")))
+        .clone()
+}
+
+/// The input actions.
+pub fn action_map() -> ActionMap {
+    ActionMap::from_ron(ACTIONS).expect("actions.ron is valid")
+}
+
+/// Level `index` of [`LEVEL_FILES`], parsed.
+pub fn level_scene(index: usize) -> Result<PackedScene, SceneError> {
+    let file = LEVEL_FILES
+        .get(index)
+        .ok_or_else(|| SceneError::SceneChange(format!("no level {index}")))?;
+    PackedScene::from_ron(file.text)
+}
+
+/// Builds level `index` in `tree` and returns its root, floating.
+pub fn build_level(
+    index: usize,
+    tree: &mut NodeTree,
+    classes: &ClassDB,
+) -> Result<NodeId, SceneError> {
+    let root = level_scene(index)?.instantiate(classes, tree)?;
+    if let Some(c) = tree.get_as_mut::<Courtyard>(root) {
+        c.index = index;
+    }
+    Ok(root)
+}
+
+/// The tree of level `index`, ready for a [`SceneLoop`].
+pub fn level_tree(index: usize) -> Result<NodeTree, SceneError> {
+    let mut tree = NodeTree::new();
+    let root = build_level(index, &mut tree, &classes())?;
+    tree.set_root(root);
+    Ok(tree)
+}
+
+/// Opens the window and plays the levels in order.
+pub fn run() {
+    let tree = level_tree(0).expect("level 1-01 instantiates");
+    let game = SceneLoop::new(
+        tree,
+        MacroquadRenderer::new(),
+        MacroquadAudio::new(),
+        Rect::new(0.0, 0.0, CANVAS.x, CANVAS.y),
+    )
+    .with_class_db(classes())
+    .with_action_map(action_map())
+    .with_virtual_resolution(CANVAS.x, CANVAS.y);
+    run_window(
+        "Moon Gate - Powered by Ember",
+        CANVAS.x as i32,
+        CANVAS.y as i32,
+        game,
+    );
+}
