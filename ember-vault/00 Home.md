@@ -23,6 +23,9 @@ A 2D game engine in Rust (macroquad backend) built on top of **17 games**. **Thi
 - [[Engine Spec Index]] — the original spec entry point (reading paths A–D)
 - [[Archives]] — old handovers, evaluations, closed phase plans, pre-engine logs
 
+## Research
+- [[Refactor Research Recap 2026-12-02]] — outside brief proposing wgpu, kira, Lua, an egui editor and a NodeTree + ECS runtime; **not adopted**, reconciled against the ADRs (v0.3+ input)
+
 ## Workflow
 - [[Commit & Push]] — commit message format, pre-push checks, push / merge / hotfix flow
 - Rounds: one game or one engine feature per round. Claude commits locally, you run `make pre-push`, play the game and push.
@@ -71,6 +74,7 @@ A 2D game engine in Rust (macroquad backend) built on top of **17 games**. **Thi
 | `30 Games` | one folder per game: hub note + Design / Session / Release notes (READMEs and credits stay in `games/<game>/README.md`) |
 | `40 Crates` | generated note per engine crate |
 | `50 Decisions` | ADR index |
+| `55 Research` | outside research and proposals, not adopted until an ADR says so |
 | `60 Progress` | latest handover, current plan, tracker, discrepancies |
 | `80 Templates` | [[ADR Template]] and [[Game Design Template]] (core Templates plugin points here) |
 | `90 Archives` | superseded snapshots, closed plans and pre-engine logs — see [[Archives]] |
