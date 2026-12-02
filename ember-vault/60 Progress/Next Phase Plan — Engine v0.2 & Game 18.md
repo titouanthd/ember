@@ -93,11 +93,11 @@ A small paper-lantern spirit crosses ink-wash courtyards at night. **Every move 
 | (stretch) 4 — Bridge | paper bridge | can be crossed once, then tears into a hole |
 
 ### Engine bricks used
-`TileMap` (floor, walls), instanced piece scenes (lantern, stone, pool), `AnimatedSprite` (spirit, flame), `Tween` (slides), action map (keys + swipe), `change_scene` (menu ↔ level), `Persistence<T>` (stars), `AudioServer` + `music`, `fx` (light-up burst), `ember-ui` (menu, level select), virtual resolution (ADR-041) for the web/mobile shell.
+`TileMap` (floor, walls), piece scenes (lantern, stone, pool; instanced from V3.3), `AnimatedSprite` (spirit, flame), `Tween` (slides), action map (keys + swipe), `change_scene` (menu ↔ level), `Persistence<T>` (stars), `AudioServer` + `music`, `fx` (light-up burst), `ember-ui` (menu, level select), virtual resolution (ADR-041) for the web/mobile shell.
 
 ### Data
 - `scenes/levels/<chapter>-<nn>.escene` — one per level, painted in the editor; par moves as an export on the root.
-- `scenes/pieces/*.escene` — reusable pieces, placed as instances.
+- `scenes/pieces/*.escene` — reusable pieces: templates in G2 (levels hold plain class nodes), placed as `instance:` from V3.3.
 - `assets/` — one atlas for tiles + sprites (procedural ink-wash at first, as Pagoda did; drawn art later).
 
 ### Tests
@@ -122,10 +122,10 @@ One round per session ([[Token Budget]] §2.1); each engine feature is its own r
 | **V1.4** ✅ | stdlib text helpers | engine | 0.5 | — | G4 |
 | **V2.1** ✅ | `TileSet` + `TileMap` node | engine | 2 | 053 | G2, V3.1 |
 | **V2.2** ✅ | Runtime scene change | engine | 1 | 054 | G4 |
-| **G2** ✅ | Game 18 on nodes: board as `TileMap`, pieces as instances, 3 hand-written levels; `make edit GAME=<slug>` opens them (**closes Phase 9**) | game | 1.5 | — | V3 |
+| **G2** ✅ | Game 18 on nodes: board as `TileMap`, pieces as plain class nodes (instances from V3.3), 3 hand-written levels; `make edit GAME=<slug>` opens them (**closes Phase 9**) | game | 1.5 | — | V3 |
 | **V3.1** | Editor tile brush | editor | 1.5 | 055 | G3 |
 | **V3.2** | Editor Play / Stop | editor | 1 | 056 | G3 |
-| **V3.3** | Editor: scene picker + instance placement | editor | 1 | — | G3 |
+| **V3.3** | Editor: scene picker + instance placement; `Document` opens with an `AssetServer` and keeps `instance:` entries on save (nested nodes not written inline); Moon Gate's levels switch their pieces to `instance:` | editor | 1 | — | G3 |
 | **V2.3** | `AnimatedSprite`, `SpriteFrames`, stdlib `Tween` | engine | 1.5 | 057 | G3 |
 | **G3** | Chapters 1–2 made in the editor; art, animation, sounds | game + content | 2 | — | G4 |
 | **G4** | Menu, level select, stars, persistence; chapter 3 | game | 1.5 | — | G5 |
