@@ -2,9 +2,9 @@
 //!
 //! **Native**: reads/writes `progress.ron` in the user-data directory.
 //!
-//! **Web**: uses an in-memory `thread_local` for now. Persistence
-//! doesn't survive a page reload. A proper `localStorage` bridge will
-//! come later via a miniquad plugin (wasm-bindgen is incompatible
+//! **Web**: `localStorage["jade-garden:progress"]` through
+//! `ember_stdlib::storage` (ADR-058); the page loads the shared
+//! `ember_storage.js` miniquad plugin (wasm-bindgen is incompatible
 //! with miniquad's own import system).
 
 use std::collections::HashMap;
@@ -180,26 +180,25 @@ fn save_raw(text: &str) -> Result<(), String> {
 
 // ---------- Web backend ----------
 
+/// `localStorage["jade-garden:progress"]`, through `ember_stdlib::storage`
+/// (ADR-058) and the shared `ember_storage.js` plugin.
 #[cfg(target_arch = "wasm32")]
-thread_local! {
-    /// In-memory fallback for wasm. Persistence won't survive a page
-    /// reload until we add a proper localStorage bridge via a
-    /// miniquad plugin.
-    static IN_MEMORY_PROGRESS: std::cell::RefCell<Option<String>> =
-        const { std::cell::RefCell::new(None) };
+fn web_store() -> ember_stdlib::storage::Storage {
+    ember_stdlib::storage::Storage::new("jade-garden")
 }
 
 #[cfg(target_arch = "wasm32")]
 fn load_raw() -> Result<Option<String>, String> {
-    IN_MEMORY_PROGRESS.with(|c| Ok(c.borrow().clone()))
+    Ok(web_store().get("progress"))
 }
 
 #[cfg(target_arch = "wasm32")]
 fn save_raw(text: &str) -> Result<(), String> {
-    IN_MEMORY_PROGRESS.with(|c| {
-        *c.borrow_mut() = Some(text.to_string());
-    });
-    Ok(())
+    if web_store().set("progress", text) {
+        Ok(())
+    } else {
+        Err("localStorage write failed".to_string())
+    }
 }
 
 // ---------- Tests ----------

@@ -30,8 +30,9 @@ cd dist/web && python3 -m http.server 8080
 ```
 
 The web build saves to `localStorage["accretion:save"]` (a RON string)
-through `tools/localStorage_plugin.js`, a miniquad JS plugin
-(`miniquad_add_plugin`) that `index.html` loads after `mq_js_bundle.js`.
+through `ember_stdlib::storage` and its miniquad JS plugin
+`crates/ember-stdlib/web/ember_storage.js`, which `index.html` loads after
+`mq_js_bundle.js` (ADR-058).
 Reloading the page offers Continue. The font is built into the wasm, so the
 bundle needs no `assets/` folder.
 
@@ -110,7 +111,7 @@ games/accretion/
 │   ├── save.rs            RON native / localStorage web
 │   └── ...
 ├── tests/balance.rs       greedy-AI balance report
-└── tools/                 build-web.sh + localStorage_plugin.js
+└── tools/                 build-web.sh (wraps scripts/build-web.sh)
 ```
 
 ## Documentation

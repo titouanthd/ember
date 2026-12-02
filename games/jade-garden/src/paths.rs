@@ -6,7 +6,7 @@
 //!
 //! **Web**: assets are fetched via relative URLs from the page.
 //! There is no filesystem, so all the native resolution logic is
-//! bypassed. Progress uses an in-memory fallback (see `progress.rs`).
+//! bypassed. Progress goes to `localStorage` (see `progress.rs`).
 
 use std::path::PathBuf;
 

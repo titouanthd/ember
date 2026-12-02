@@ -30,8 +30,8 @@ cd dist/web && python3 -m http.server 8080
 ```
 
 The web best score is in-memory only: it survives menu/game transitions but
-not a page reload. A `localStorage` bridge is future work (see
-`games/accretion/tools/localStorage_plugin.js` for the proven pattern).
+not a page reload. Moving it to `localStorage` is one call to
+`ember_stdlib::storage` (ADR-058); the page already loads `ember_storage.js`.
 
 ## Controls
 
