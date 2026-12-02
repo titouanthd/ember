@@ -83,7 +83,8 @@ gantt
 - [x] edit `size` → preview updates *(tests ✅)*
 - [x] save round-trips *(tests ✅)*
 
-## Phase 7 — Migration ✅ closed 2026-11-27 (17/17 games; ember-wars manual acceptance by the user)
+## Phase 7 — Migration
+✅ closed 2026-11-27 (17/17 games; ember-wars manual acceptance by the user). *The heading stays bare: the game hubs link to it.*
 Per game: `main.rs` ≤ 10 lines · logic unchanged · scenarios green · no `macroquad`.
 - [x] snake *(`77d7694`: one root node; `main.rs` 5 lines; no macroquad; 7 `SceneLoop` tests)*
 - [x] pong *(`09dd9b8`: `Pong` root + `Scoreboard` via signals; `main.rs` 5 lines; no macroquad; 3 `SceneLoop` tests)*
