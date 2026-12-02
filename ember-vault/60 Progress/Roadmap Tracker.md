@@ -152,7 +152,8 @@ Rounds of [[Next Phase Plan — Engine v0.2 & Game 18]], in plan order.
 - [x] V2.2 runtime scene change *(ADR-054)*
 - [x] G2 Moon Gate on nodes; `make edit GAME=moon-gate` (closes Phase 9) *(2026-12-02: 3 `.escene` levels, pieces as class nodes until V3.3)*
 - [x] V3.0 editor spec delta *(2026-12-02: [[v0.2-ember-editor]], Part A as built, Part B contracts for V3.1–V3.3; discrepancy #16 closed)*
-- [ ] V3.1 editor tile brush · V3.2 Play / Stop · V3.3 scene picker + instances
+- [x] V3.1 editor tile brush *(2026-12-02, ADR-055: palette, Paint / Erase / Pick, a stroke = one `SetProperty` on `rows`, tile sets read beside the scene; 17 tests)*
+- [ ] V3.2 Play / Stop · V3.3 scene picker + instances
 - [ ] V2.3 `AnimatedSprite`, `SpriteFrames`, `Tween`
 - [ ] G3 chapters 1–2 in the editor
 - [ ] V2.4 persistent nodes across a scene change *(ADR-058; added 2026-12-02; needed by G4)*

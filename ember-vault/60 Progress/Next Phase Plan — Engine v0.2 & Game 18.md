@@ -127,7 +127,7 @@ One round per session ([[Token Budget]] §2.1); each engine feature is its own r
 | **V2.2** ✅ | Runtime scene change | engine | 1 | 054 | G4 |
 | **G2** ✅ | Game 18 on nodes: board as `TileMap`, pieces as plain class nodes (instances from V3.3), 3 hand-written levels; `make edit GAME=<slug>` opens them (**closes Phase 9**) | game | 1.5 | — | V3 |
 | **V3.0** ✅ | Editor spec delta `v0.2-ember-editor.md` (as built + V3.1–V3.3 to come) | docs | 0.5 | — | V3.1 |
-| **V3.1** | Editor tile brush | editor | 1.5 | 055 | G3 |
+| **V3.1** ✅ | Editor tile brush | editor | 1.5 | 055 | G3 |
 | **V3.2** | Editor Play / Stop | editor | 1 | 056 | G3 |
 | **V3.3** | Editor: scene picker + instance placement; `Document` opens with an `AssetServer` and keeps `instance:` entries on save (nested nodes not written inline); Moon Gate's levels switch their pieces to `instance:` | editor | 1 | — | G3 |
 | **V2.3** | `AnimatedSprite`, `SpriteFrames`, stdlib `Tween` | engine | 1.5 | 057 | G3 |
@@ -192,6 +192,11 @@ Chosen by the user after G2, to give v0.2 more weight before v0.3 is planned (op
 
 > [!note] As built
 > New [[v0.2-ember-editor]], listed in [[v0.2 Spec Index]]. **Part A, as built** (§1–8): entry point and `EditorConfig` (ADR-039), `Document` and lossless save, the five `Command`s (ADR-045), property kinds and the inspector's editors (ADR-049), the panel tree and its signals, shortcuts and the close prompt, the preview camera and pick (ADR-040), the test files, and the 7 limits after G2. **Part B, to build:** §9 tile brush (`Command::SetCells`, one per stroke; Paint / Erase / Pick; ADR-055), §10 Play / Stop (a separate play tree from `to_scene()`, the document untouched; F5; ADR-056), §11 scene picker + instances (`Document::open_with` and an `AssetServer`, resave keeps `instance:` with overrides only, instance contents locked in v0.2, `AddInstance`; ADR-059 if `ember-scene` needs one, since 057 / 058 are taken). Each section lists its **open** points for its ADR: where the editor gets a tile set, map resize, Alt key (missing from `ember-input`), how the play tree is stepped, muted audio. Found while writing: `Array` properties (a `TileMap`'s `rows`) are read-only in the inspector. Discrepancy #16 closed (the typo was already gone). [[ember-editor]] links the spec. No code.
+
+## V3.1 — Editor tile brush (1.5 sessions) — ✅ done (2026-12-02)
+
+> [!note] As built
+> `Document`: `paint_cell` paints live and opens a stroke, and `end_stroke` records it as **one `SetProperty` on the map's `rows`**. `paint` does a whole stroke in one call; also `pick_cell`, `tile_map(s)`, `is_painting`. Any other edit, undo or save closes an open stroke first. New errors `NotATileMap`, `UnknownTile`. `resolve_tile_sets` (after `open` and `ready`) reads a map's `.etileset` from the scene's folder or one above it (Moon Gate: `scenes/courtyard.etileset` for `scenes/levels/*`); colours only, and a set the game gives in `ready` is kept. Window: new `app::palette` panel over the bottom of the preview while a `TileMap` is selected, with tools Select / Paint / Erase / Pick and a swatch + button per tile. Left drag paints, right drag erases, Pick takes a cell's tile, and the gap between frames fills in (Bresenham). The hovered cell is outlined, and the shortcuts are B / E / I, with Escape returning to Select before it means quit. **Settled from the V3.0 spec:** no `Command::SetCells` (`SetProperty` on `rows` reuses undo and save); tile sets from disk, not an `AssetServer` (V3.3 may route them through one); no resize; Pick tool instead of Alt+click. Tests: `ember-editor/tests/tile_brush.rs` (9), `app_brush.rs` (7), Moon Gate `editor.rs` +1 (a painted wall saves and the level reads it); new fixture `ember-editor/tests/fixtures/brush/` listed in `lossless.rs`. Decision: [[v0.2-50-design-decisions#ADR-055: Editor tile brush|ADR-055]]; spec [[v0.2-ember-editor]] §9 rewritten as built. **Left for you:** paint in `make edit GAME=moon-gate`, then `make pre-push` and push.
 
 ## Definition of done (v0.2.0)
 
