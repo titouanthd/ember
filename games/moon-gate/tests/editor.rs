@@ -92,6 +92,35 @@ fn moving_a_lantern_saves_reloads_and_changes_the_board() {
 }
 
 #[test]
+fn painting_the_board_saves_and_changes_the_level() {
+    let path = scratch("paint", 0);
+    // The level names `courtyard.etileset`; the editor finds it next to
+    // the scene (or above), as in `scenes/`.
+    std::fs::write(path.with_file_name("courtyard.etileset"), scene::TILES).unwrap();
+    let mut doc = Document::open(&path, scene::classes()).unwrap();
+    let board = doc.find("Board").unwrap();
+    let set = doc
+        .tile_map(board)
+        .unwrap()
+        .tile_set()
+        .expect("tile set found");
+    assert!(set.tile('#').is_some() && set.tile('.').is_some());
+    // 1-01: a wall in the middle of the courtyard, at cell (3, 2).
+    assert!(doc.paint(board, &[(3, 2)], Some('#')).unwrap());
+    assert_eq!(
+        doc.paint(board, &[(3, 3)], Some('L')),
+        Err(ember_editor::EditorError::UnknownTile('L')),
+        "pieces are nodes, not tiles"
+    );
+    doc.save().unwrap();
+
+    let reopened = Document::open(&path, scene::classes()).unwrap();
+    let (level, _) = read_level(reopened.tree(), reopened.root()).unwrap();
+    assert_eq!(level.tile((3, 2)), Some(moon_gate::Tile::Wall));
+    assert_eq!(level.tile((2, 2)), Some(moon_gate::Tile::Floor));
+}
+
+#[test]
 fn the_edit_example_parses_its_arguments() {
     let c = EditorConfig::parse(scene::classes(), ["scenes/levels/1-01.escene"]).unwrap();
     assert_eq!(c.scene, PathBuf::from("scenes/levels/1-01.escene"));
@@ -103,7 +132,7 @@ fn the_edit_example_parses_its_arguments() {
 /// its tile set and the pieces their state, and the preview draws them.
 mod window {
     use super::*;
-    use ember_editor::app::{EditorApp, build_app_tree, preview_camera};
+    use ember_editor::app::{EditorApp, EditorLayout, build_app_tree, preview_camera};
     use ember_servers::{MockAudio, MockRenderer, RecordedCall};
 
     #[test]
@@ -127,7 +156,7 @@ mod window {
 
         e.rendering_mut().clear_calls();
         e.draw();
-        let preview = preview_camera(Some(scene::CANVAS));
+        let preview = preview_camera(Some(scene::CANVAS), &EditorLayout::default());
         let mut inside = false;
         let mut cells = Vec::new();
         let mut ellipses = 0;

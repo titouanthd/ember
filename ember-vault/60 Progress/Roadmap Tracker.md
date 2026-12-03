@@ -142,7 +142,7 @@ Per game: `main.rs` ≤ 10 lines · logic unchanged · scenarios green · no `ma
 
 ## v0.2 — Engine v0.2 & Game 18
 Rounds of [[Next Phase Plan — Engine v0.2 & Game 18]], in plan order.
-- [ ] V0 close v0.1 *(done except the `v0.1.0` tag, left to the user)*
+- [x] V0 close v0.1 *(`v0.1.0` tag on `4356c57`, pushed to `origin`)*
 - [x] G1 Game 18 rules: [[Moon Gate]] crate, `rules.rs`, solver, design note *(2026-11-27: 35 tests; every draft level solvable in par)*
 - [x] V1.1 frame snapshot, `Cooldown` aliases deleted *(ADR-050, PR #9)*
 - [x] V1.2 typed tree queries + node groups *(ADR-051)*
@@ -151,7 +151,13 @@ Rounds of [[Next Phase Plan — Engine v0.2 & Game 18]], in plan order.
 - [x] V2.1 `TileSet` + `TileMap` *(ADR-053)*
 - [x] V2.2 runtime scene change *(ADR-054)*
 - [x] G2 Moon Gate on nodes; `make edit GAME=moon-gate` (closes Phase 9) *(2026-12-02: 3 `.escene` levels, pieces as class nodes until V3.3)*
-- [ ] V3.1 editor tile brush · V3.2 Play / Stop · V3.3 scene picker + instances
+- [x] V3.0 editor spec delta *(2026-12-02: [[v0.2-ember-editor]], Part A as built, Part B contracts for V3.1–V3.3; discrepancy #16 closed)*
+- [x] V3.1 editor tile brush *(2026-12-02, ADR-055: palette, Paint / Erase / Pick, a stroke = one `SetProperty` on `rows`, tile sets read beside the scene; 17 tests)*
+- [ ] V3.2 Play / Stop · V3.3 scene picker + instances
 - [x] V2.3 `AnimatedSprite`, `SpriteFrames`, `Tween` *(ADR-057; Jade Garden's `animation.rs` moved to `ember_stdlib::tween`)*
 - [x] V2.4 web platform: `ember_stdlib::storage` + shared `scripts/build-web.sh` *(ADR-058, 2026-12-02: accretion / jade-garden / bore-inc save through it)*
-- [ ] G3 chapters 1–2 in the editor · G4 menu, stars, chapter 3 · G5 web + tag `v0.2.0`
+- [ ] G3 chapters 1–2 in the editor
+- [ ] V2.5 persistent nodes across a scene change *(ADR-059; added 2026-12-02 as V2.4, renumbered when V2.4 / ADR-058 went to web storage; needed by G4)*
+- [ ] G4 menu, stars, chapter 3
+- [ ] V4 ported games on the v0.2 APIs: `frame.rs`, text helpers, typed queries *(added 2026-12-02; can run in parallel)*
+- [ ] G5 web + tag `v0.2.0`
