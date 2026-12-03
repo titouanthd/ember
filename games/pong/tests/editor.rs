@@ -101,7 +101,7 @@ fn the_edit_example_parses_its_arguments() {
 
 mod window {
     use super::*;
-    use ember_editor::app::{EditorApp, build_app_tree, preview_camera, preview_rect};
+    use ember_editor::app::{EditorApp, EditorLayout, build_app_tree, preview_camera};
     use ember_servers::{Camera2d, RecordedCall};
 
     type Editor = SceneLoop<MockRenderer, MockAudio>;
@@ -147,15 +147,15 @@ mod window {
 
     #[test]
     fn the_court_is_scaled_into_the_preview_panel() {
-        let camera = preview_camera(Some(Vec2::new(800.0, 600.0)));
-        let area = preview_rect();
+        let camera = preview_camera(Some(Vec2::new(800.0, 600.0)), &EditorLayout::default());
+        let area = EditorLayout::default().preview();
         let court = camera.rect_to_screen(Rect::new(0.0, 0.0, 800.0, 600.0));
         assert!(camera.zoom < 1.0);
         assert!(court.x >= area.x && court.x + court.w <= area.x + area.w);
         assert!(court.y >= area.y && court.y + court.h <= area.y + area.h);
         // Without a viewport the POC placement is unchanged.
         assert_eq!(
-            preview_camera(None),
+            preview_camera(None, &EditorLayout::default()),
             Camera2d::placing_origin_at(Vec2::new(area.x + 20.0, area.y + 20.0), 1.0)
         );
     }

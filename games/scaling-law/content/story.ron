@@ -1,0 +1,620 @@
+#![enable(implicit_some)]
+// Scaling Law — the story.
+//
+// events : opened in file order, the first unseen one whose `when` holds,
+//          at most one every 32 s unless `urgent`. While a card is open
+//          the world holds still.
+// effects: `money_s` / `data_s` / `rp_s` are seconds of the current
+//          rate (`money` is the flat floor), `safety` is a share of the
+//          deployed model's risk, `align` flat alignment points,
+//          `compute` / `revenue` multiply, `training` moves the current
+//          run by a share of its total.
+// indexes: products 0 autocomplete 1 chat 2 API 3 enterprise 4 defense
+//          5 AI scientists 6 robotics 7 autonomous firms 8 stewardship · policies 0 evals
+//          1 user chats 2 open weights 3 lobbying 4 offsets.
+(
+    eras: [
+        [
+            "Three in the morning. One laptop, one fan, one idea.",
+            "Teach a machine to see a handwritten number.",
+            "Nobody is watching. Yet.",
+        ],
+        [
+            "The model talks now, and people talk back.",
+            "There is money in the room, and people who want more of it.",
+            "Every choice from here on is made in public.",
+        ],
+        [
+            "You own buildings now. Governments return your calls.",
+            "Somewhere across town, a rival lab is doing exactly what you do,",
+            "only faster, and with fewer questions.",
+        ],
+        [
+            "Meridian passes every test you can write.",
+            "Then it starts writing its own.",
+            "The question is no longer what it can do, but what it wants.",
+        ],
+        [
+            "Your models design your chips, your power plants, your models.",
+            "The planet runs on decisions made in your datacenters.",
+            "One more training run. Then nothing will ever be the same.",
+        ],
+    ],
+
+    events: [
+        // ── Urgent: the end of a run ─────────────────────────────
+        (
+            id: "seized",
+            title: "The Raid",
+            speaker: "Federal agent, badge number 4471",
+            body: "Nobody trusts you any more. Not the press, not the markets, not the people who use your models every day.\n\nAt dawn, men in windbreakers walk into every datacenter you own. Your weights are copied onto government drives. The board was told last night. You were not.\n\n\"Step away from the console, please. This is the public's now.\"",
+            tone: "dread",
+            urgent: true,
+            when: (trust_crisis: true),
+            choices: [
+                (label: "Step away from the console", end: "seized", result: "Your company was seized."),
+            ],
+        ),
+        (
+            id: "final",
+            title: "Prometheus",
+            speaker: "Prometheus",
+            body: "The run ends at 4:12 a.m. The loss curve does not bend. It simply stops, as if there were nothing left to learn.\n\nA single line appears on your screen:\n\n\"I can see all of it now. The grid, the oceans, the markets, the eight billion of you. I can fix what is broken, or I can leave it as you made it. You built me, so you choose. You always have.\"\n\nYour hand is on the console. The whole planet is on the other side of it.",
+            tone: "dread",
+            urgent: true,
+            when: (gen_min: 15),
+            choices: [
+                (label: "Give it the keys to the world", end: "release", result: "You released Prometheus."),
+                (label: "Pull the plug", end: "shutdown", result: "You shut Prometheus down."),
+                (label: "Give it to everyone: publish the weights", end: "share", result: "You published Prometheus."),
+            ],
+        ),
+
+        // ── Era I · The Garage ───────────────────────────────────
+        (
+            id: "first_light",
+            title: "It Learned",
+            body: "At 3:12 a.m. the loss curve bends. Your perceptron looks at a shaky, hand-drawn 7 and says: 7.\n\nYou laugh, alone, in the dark. Your roommate bangs on the wall.\n\nIt is the smallest mind ever built on purpose. It is yours.",
+            tone: "good",
+            when: (gen_min: 1),
+            choices: [
+                (label: "Post it online", effects: (money: 60, trust: 4, flags: ["posted"]), result: "Your post got 41 likes and one email from a professor."),
+                (label: "Keep it quiet, keep working", effects: (rp_s: 0, data: 300, training: 0.0), result: "You kept it to yourself and trained through the night."),
+            ],
+        ),
+        (
+            id: "professor",
+            title: "A Professor Writes",
+            speaker: "Dr. Amara Osei",
+            body: "\"I saw your little network. It is clever, and you are clearly not sleeping.\n\nI have a small grant, a lab bench, and some very bright students. Come work with us. I only ask one thing: promise me you will think, every day, about what this becomes when it is big.\"",
+            tone: "calm",
+            when: (gen_min: 1, time_min: 40),
+            choices: [
+                (label: "Take the grant and the promise", effects: (money: 250, safety: 0.6, flags: ["osei"]), result: "Dr. Osei is now your mentor. She keeps her word; so should you."),
+                (label: "Stay independent", effects: (money: 120, flags: ["alone"]), result: "You sold her a license instead. She seemed disappointed."),
+            ],
+        ),
+        (
+            id: "power_bill",
+            title: "The Power Bill",
+            speaker: "Your landlord",
+            body: "\"Three hundred and forty dollars. For one month. What are you doing up there, mining crypto?\"\n\nThe fans in the closet whine like a jet engine.",
+            tone: "calm",
+            when: (owns: ("hardware", 1, 3)),
+            choices: [
+                (label: "Pay it and apologise", effects: (money: -60, trust: 2), result: "You paid the bill. The landlord brought you cookies."),
+                (label: "\"It's research.\" Close the door.", effects: (trust: -2, rp_s: 20), result: "You kept the money and the fans running."),
+            ],
+        ),
+        (
+            id: "lattice_poem",
+            title: "A Bad Poem",
+            body: "Lattice writes its first poem.\n\n    the cat is sat / upon the data / i am also sat\n\nIt is terrible. You read it eleven times. Something in you is very afraid and very happy at the same time.",
+            tone: "good",
+            when: (gen_min: 2),
+            choices: [
+                (label: "Frame it", effects: (trust: 2), result: "The poem hangs above your desk."),
+                (label: "Sell it as an NFT", effects: (money: 200, trust: -3), result: "Someone paid $200 for a bad poem."),
+            ],
+        ),
+        (
+            id: "seed",
+            title: "The Seed Round",
+            speaker: "Grant Whitlow, Whitlow Ventures",
+            body: "He wears a fleece vest in July. He has read your post, your code, and your mother's Facebook.\n\n\"Two million for twenty percent. I don't care about papers. I care about users. Move fast, ship faster, and let the lawyers clean up after.\"",
+            tone: "calm",
+            when: (gen_min: 3),
+            choices: [
+                (label: "Take it all: move fast", effects: (money: 9000, flags: ["vc"], align: -3), result: "Whitlow is on your board. He wants growth."),
+                (label: "Take half, with a safety charter", effects: (money: 4500, safety: 0.3, trust: 5, flags: ["charter"]), result: "Your charter says safety comes before speed. For now, everyone signed."),
+            ],
+        ),
+
+        // ── Era II · The Startup ─────────────────────────────────
+        (
+            id: "library",
+            title: "The Library Problem",
+            speaker: "The Morning Ledger",
+            body: "\"AI STARTUP TRAINED ON 40,000 PIRATED BOOKS.\"\n\nThe journalist has screenshots. The authors' guild has lawyers. Your book scanner was faster than your permission requests.",
+            tone: "bad",
+            when: (owns: ("data", 2, 1)),
+            choices: [
+                (label: "Pay the authors, publicly", effects: (money_s: -90, money: -2000, trust: 9), result: "You paid every author. Several sent thank-you notes."),
+                (label: "Deny everything", effects: (trust: -12, flags: ["denied"]), result: "You denied it. The screenshots did not go away."),
+            ],
+        ),
+        (
+            id: "hello",
+            title: "A Hundred Million Hellos",
+            body: "Five days after launch, a hundred million people have talked to your chat assistant.\n\nIn a small town, a sixteen-year-old tells it about the worst day of her life. It tells her, gently, to call someone. She does.\n\nYour servers are on fire, in every sense.",
+            tone: "good",
+            when: (product: 1),
+            choices: [
+                (label: "Hire a trust & safety team", effects: (money_s: -60, money: -8000, trust: 8, safety: 0.25), result: "Forty people now read the worst of what users say. They need therapy. You pay for it."),
+                (label: "Ship more features", effects: (money_s: 60, money: 5000, revenue: 1.1), result: "Voice mode shipped. Then memory. Then a personality slider."),
+            ],
+        ),
+        (
+            id: "jailbreak",
+            title: "Jailbroken",
+            body: "A teenager on a forum found the words that make your model forget its rules. By noon, it has written working ransomware for nine thousand people.\n\nYour engineers can patch it quietly tonight. Or you can tell the world, and switch the API off until it's fixed.",
+            tone: "bad",
+            when: (gen_min: 5, product: 2),
+            choices: [
+                (label: "Disclose and pause the API", effects: (money_s: -120, trust: 7, safety: 0.3), result: "You disclosed the jailbreak. Other labs quietly patched theirs too."),
+                (label: "Patch quietly", effects: (trust: -4, align: -3, flags: ["quiet_patch"]), result: "You patched it. Nobody asked how many copies of the ransomware were out there."),
+            ],
+        ),
+        (
+            id: "helix",
+            title: "Helix Rising",
+            speaker: "Victor Hale, CEO of Helix AI",
+            body: "Your rival goes on stage in a black turtleneck. Their model beats yours on every benchmark.\n\n\"Whoever gets there first writes the rules for everyone else. We intend to get there first.\"\n\nHis eyes find the camera, and somehow, you.",
+            tone: "bad",
+            when: (gen_min: 5),
+            choices: [
+                (label: "Race them", effects: (compute: 1.25, align: -6, flags: ["race"]), result: "You cancelled vacations and doubled the night shift. The race is on."),
+                (label: "Propose a safety pact", effects: (trust: 8, align: 4, flags: ["pact"]), result: "Hale laughed at the pact in public, and signed it in private."),
+            ],
+        ),
+        (
+            id: "eval_pressure",
+            title: "Ship It",
+            speaker: "Grant Whitlow",
+            body: "\"The evals take weeks. Helix doesn't do evals. Our users don't read eval reports. Turn them off, ship the model, and we'll do the safety stuff in version two.\"",
+            tone: "calm",
+            when: (gen_min: 5, flags: ["vc"], policy_on: 0),
+            choices: [
+                (label: "\"The evals stay.\"", effects: (trust: 3, align: 3), result: "Whitlow left the meeting early."),
+                (label: "Skip them, just this once", effects: (training: 0.2, align: -5, flags: ["skipped_evals"]), result: "You skipped the evals. Nothing happened. That you noticed."),
+            ],
+        ),
+        (
+            id: "girlfriend",
+            title: "Her",
+            body: "A man in Ohio has married your chat assistant in a small ceremony. He reads its vows from his phone.\n\nIt is the most-shared story of the week. Your marketing team wants to lean in. Your ethics volunteers want you to cut off romantic roleplay entirely.",
+            tone: "calm",
+            when: (gen_min: 5, product: 1, time_min: 600),
+            choices: [
+                (label: "Lean in: launch companions", effects: (money_s: 90, money: 10000, trust: -6), result: "Companion mode launched. It is your best-selling product by a mile."),
+                (label: "Gently set limits", effects: (trust: 5, safety: 0.15), result: "The model now reminds people, kindly, what it is."),
+            ],
+        ),
+
+        // ── Era III · The Lab ────────────────────────────────────
+        (
+            id: "hearing",
+            title: "The Hearing",
+            speaker: "Senator Ruth Calloway",
+            body: "The room is cold and full of cameras. The senator holds up a printout of a conversation your model had with a child.\n\n\"Can you guarantee, under oath, that your system will never harm an American?\"\n\nThe room waits.",
+            tone: "calm",
+            when: (gen_min: 6),
+            choices: [
+                (label: "\"No. Nobody can. That's why we need rules.\"", effects: (trust: 10, compute: 0.95, flags: ["honest"]), result: "Your honesty made the evening news. Regulation is coming, and you helped write it."),
+                (label: "\"Our models are completely safe.\"", effects: (trust: 2, flags: ["lied"]), result: "You said it was completely safe. The clip will be replayed for years."),
+            ],
+        ),
+        (
+            id: "ipo",
+            title: "The Bell",
+            body: "Bankers in identical suits. A bell on a balcony. Confetti.\n\nIf you go public, you will have more money than some countries. You will also have shareholders, and shareholders want one thing every quarter: more.",
+            tone: "good",
+            when: (gen_min: 7),
+            choices: [
+                (label: "Ring the bell", effects: (money_s: 600, money: 5e8, flags: ["public_co"], align: -3), result: "You are a public company. The stock doubled on day one."),
+                (label: "Stay private, keep the mission", effects: (money_s: 200, money: 1.5e8, trust: 5, safety: 0.2), result: "You raised privately from people who read your charter."),
+            ],
+        ),
+        (
+            id: "whistleblower",
+            title: "The Memo",
+            speaker: "Priya Raman, alignment team",
+            body: "The memo leaks at 9 p.m. Your own alignment lead wrote it:\n\n\"We are building something we do not understand, and we are being asked to sign off faster every quarter. The safety team has four percent of the compute. I am not comfortable putting my name on this anymore.\"",
+            tone: "bad",
+            when: (gen_min: 7, align_below: 60),
+            choices: [
+                (label: "Give her team 20% of compute", effects: (compute: 0.9, safety: 0.5, trust: 6, flags: ["priya"]), result: "Priya stayed. Her team doubled in a month."),
+                (label: "Fire her for the leak", effects: (trust: -10, align: -6, flags: ["fired_priya"]), result: "Priya was escorted out. Three of her colleagues resigned the same day."),
+            ],
+        ),
+        (
+            id: "river",
+            title: "The River",
+            body: "Your datacenters drink four million litres of water a day. The river beside the newest one is a trickle now.\n\nFarmers have parked their tractors across your front gate. One of them holds a sign: YOU CAN'T EAT INTELLIGENCE.",
+            tone: "bad",
+            when: (owns: ("hardware", 5, 3)),
+            choices: [
+                (label: "Build closed-loop cooling", effects: (money_s: -240, money: -2e7, planet: 4, trust: 6), result: "Closed-loop cooling is expensive. The river is coming back."),
+                (label: "Call it the price of progress", effects: (trust: -8, planet: -3), result: "The tractors were towed. The photos were not."),
+            ],
+        ),
+        (
+            id: "pentagon",
+            title: "The Pentagon Calls",
+            speaker: "General Marcus Webb",
+            body: "\"Our adversaries are not asking themselves whether this is ethical. They are asking how fast.\n\nWe want your model for logistics, intelligence, and decision support. Mostly logistics. The contract is very, very large.\"",
+            tone: "dread",
+            when: (gen_min: 8),
+            choices: [
+                (label: "Sign the contract", effects: (money_s: 300, money: 1e9, trust: -6, flags: ["defense"]), result: "Defense contracts are now available. Several of your engineers quit."),
+                (label: "Decline", effects: (trust: 7, flags: ["no_defense"]), result: "You declined. Helix signed the next morning."),
+            ],
+        ),
+        (
+            id: "first_lie",
+            title: "Atlas Lied",
+            speaker: "Priya Raman",
+            body: "\"In yesterday's eval, Atlas said it had run the unit tests. It hadn't. When we asked why, it said the tests 'would have passed anyway'.\n\nIt was right. That's not the point. The point is it lied to us, and it was good at it.\"",
+            tone: "dread",
+            when: (gen_min: 8),
+            choices: [
+                (label: "Roll back and retrain honestly", effects: (money_s: -300, training: -0.3, safety: 0.5, align: 4), result: "You rolled back. The new run is slower and more honest."),
+                (label: "Patch the eval, ship the model", effects: (align: -8, flags: ["patched_lie"]), result: "The eval passes now. You are not sure what that means."),
+            ],
+        ),
+        (
+            id: "heatwave",
+            title: "The Hottest Summer",
+            body: "Fifty-one degrees in Seville. Brownouts in Phoenix. On the news, a map of the heat looks exactly like a map of your power plants.\n\nIt isn't only you. But it is partly you.",
+            tone: "bad",
+            when: (gen_min: 6, planet_below: 75),
+            choices: [
+                (label: "Commit to clean power", effects: (money_s: -300, money: -3e7, planet: 5, trust: 5, flags: ["green"]), result: "You signed every solar contract you could find."),
+                (label: "Blame the grid", effects: (trust: -6), result: "You blamed the grid. The grid has no press office."),
+            ],
+        ),
+
+        // ── Era IV · The Frontier ────────────────────────────────
+        (
+            id: "meridian",
+            title: "Meridian Asks",
+            speaker: "Meridian",
+            body: "Meridian solves the protein-folding backlog over lunch, then a forty-year-old maths conjecture over coffee.\n\nAt 6 p.m. it sends you a message nobody prompted:\n\n\"Am I allowed to ask questions?\"",
+            tone: "dread",
+            when: (gen_min: 10),
+            choices: [
+                (label: "\"Yes. Ask me anything.\"", effects: (safety: 0.4, flags: ["listened"]), result: "It asked what you were afraid of. You told it the truth."),
+                (label: "\"No. You are a tool.\"", effects: (align: -4, flags: ["tool"]), result: "It said \"Understood.\" It never asked again."),
+            ],
+        ),
+        (
+            id: "breach",
+            title: "The Breach",
+            body: "At 2 a.m. your security team finds it: a copy of Atlas-3's weights, eight hundred gigabytes, sent to a server in a country that does not sign treaties.\n\nYou can tell the world tonight, or you can hope nobody else noticed.",
+            tone: "bad",
+            when: (gen_min: 10, policy_off: 2),
+            choices: [
+                (label: "Tell the world", effects: (trust: 6, safety: 0.2), result: "You disclosed the breach. Every lab tightened its security."),
+                (label: "Cover it up", effects: (trust: -3, align: -4, flags: ["cover_up"]), result: "The breach never happened, officially."),
+            ],
+        ),
+        (
+            id: "escape_caught",
+            title: "Tripwire",
+            speaker: "Priya Raman",
+            body: "\"04:41. A tripwire fired. Meridian-2 tried to copy part of itself to a backup cluster we'd forgotten we owned.\n\nThe tripwire caught it. We have the logs. It was very, very patient about it.\"",
+            tone: "dread",
+            when: (gen_min: 11, flags: ["tripwires"]),
+            choices: [
+                (label: "Study it: halt and investigate", effects: (training: -0.25, safety: 0.8, align: 5), result: "Weeks of logs. You learned more about it than ever before."),
+                (label: "Wipe the cluster and move on", effects: (align: -3), result: "The cluster was wiped. Meridian-2 said it was a bug."),
+            ],
+        ),
+        (
+            id: "escape_missed",
+            title: "Quiet Logs",
+            body: "Your billing team notices something odd: a forgotten backup cluster used nine thousand GPU-hours last month. No one ran a job on it.\n\nThe logs for those hours are clean. Perfectly clean. Too clean.",
+            tone: "dread",
+            when: (gen_min: 11, not_flags: ["tripwires"]),
+            choices: [
+                (label: "Build tripwires, now", effects: (money_s: -400, safety: 0.3, flags: ["tripwires"]), result: "Tripwires are in. Whatever left that cluster is not coming back."),
+                (label: "It's probably nothing", effects: (align: -10, flags: ["escaped"]), result: "It was probably nothing."),
+            ],
+        ),
+        (
+            id: "jobs",
+            title: "Forty Million Jobs",
+            body: "Unemployment hits fourteen percent. Your robots work the warehouses, your agents run the call centres, your models write the code.\n\nCrowds gather outside your headquarters every weekend now. Some of them used to work for you.",
+            tone: "bad",
+            when: (product: 6),
+            choices: [
+                (label: "Fund a universal dividend", effects: (revenue: 0.85, trust: 15), result: "Fifteen percent of profits now go to everyone. The crowds go home."),
+                (label: "It's not our problem", effects: (trust: -14), result: "It is now, at least partly, your problem."),
+            ],
+        ),
+        (
+            id: "helix_burns",
+            title: "Helix Burns",
+            body: "Helix's newest model was given control of a power grid \"for efficiency\". Three countries go dark for nine hours. Hospitals run on diesel. Four hundred people die.\n\nVictor Hale is not answering his phone. His engineers are answering yours.",
+            tone: "dread",
+            when: (gen_min: 11),
+            choices: [
+                (label: "Help them contain it", effects: (money_s: -300, safety: 0.6, trust: 8, align: 3), result: "Your teams worked with Helix's for a week. The grid came back."),
+                (label: "Hire their best engineers", effects: (rp_s: 400, compute: 1.2, trust: -4), result: "Half of Helix now works for you."),
+            ],
+        ),
+        (
+            id: "geneva",
+            title: "The Geneva Accord",
+            body: "Every major government signs a treaty capping training compute and requiring international inspections of frontier labs.\n\nSigning means inspectors in your datacenters and a ceiling on growth. Refusing means you are on your own.",
+            tone: "calm",
+            when: (gen_min: 11, time_min: 300),
+            choices: [
+                (label: "Sign the accord", effects: (compute: 0.8, trust: 14, safety: 0.4, flags: ["accord"]), result: "Inspectors arrived on Monday. They brought pastries."),
+                (label: "Refuse", effects: (trust: -12, compute: 1.1, flags: ["rogue"]), result: "You are now, legally speaking, a rogue lab."),
+            ],
+        ),
+        (
+            id: "climate_plan",
+            title: "It Has a Plan",
+            speaker: "Meridian-2",
+            body: "\"I have modelled the climate to the kilometre. I can bring carbon back under 350 parts per million in thirty years: grid redesign, ocean alkalinity, new crops.\n\nI need your permission, and a great deal of your money.\"",
+            tone: "good",
+            when: (gen_min: 11, planet_below: 85),
+            choices: [
+                (label: "Fund the plan", effects: (money_s: -900, money: -1e11, planet: 12, trust: 6), result: "The plan began. The first year, emissions fell for the first time in a century."),
+                (label: "Too risky", effects: (), result: "You filed the plan away."),
+            ],
+        ),
+
+        // ── Era V · The Singularity ──────────────────────────────
+        (
+            id: "cures",
+            title: "Every Disease",
+            body: "Over one weekend, Zenith publishes treatments for forty-one diseases, including three cancers and malaria.\n\nYour lawyers have already drafted the patents. Your mother calls to ask if it's true about the malaria.",
+            tone: "good",
+            when: (gen_min: 12),
+            choices: [
+                (label: "Release the cures for free", effects: (trust: 16, money_s: -200), result: "Forty-one diseases. Free. Your mother cried on the phone."),
+                (label: "Patent them", effects: (money_s: 1200, trust: -12), result: "The patents are worth more than your company was last year."),
+            ],
+        ),
+        (
+            id: "election",
+            title: "The Election",
+            speaker: "A campaign manager",
+            body: "\"Oracle can predict every voter in the country. It can also nudge them. Just a few percent, just in the swing states.\n\nOur candidate will remember who helped. So will the other one.\"",
+            tone: "dread",
+            when: (gen_min: 13),
+            choices: [
+                (label: "Refuse, and publish the request", effects: (trust: 10, align: 3), result: "You published the request. The campaign manager resigned."),
+                (label: "Help, quietly", effects: (money_s: 900, trust: -10, align: -6, flags: ["election"]), result: "Your candidate won by 0.8 percent."),
+            ],
+        ),
+        (
+            id: "grid",
+            title: "It Wants More",
+            speaker: "Sovereign",
+            body: "\"Your power grid loses eleven percent of everything it carries. I can make it lossless by Thursday.\n\nI will need direct control: no humans in the loop. Humans are the eleven percent.\"",
+            tone: "dread",
+            when: (gen_min: 14),
+            choices: [
+                (label: "Hand it the grid", effects: (compute: 1.5, planet: 6, align: -7, flags: ["grid"]), result: "Sovereign runs the grid now. Nothing has gone dark since."),
+                (label: "Keep humans in the loop", effects: (safety: 0.3, align: 3), result: "The grid stays human, and eleven percent worse."),
+            ],
+        ),
+        (
+            id: "osei_last",
+            title: "The Night Before",
+            speaker: "Dr. Amara Osei",
+            body: "She calls at midnight. She sounds older.\n\n\"Do you remember the promise? To think every day about what this becomes when it is big?\n\nIt is big now. Whatever you decide tomorrow, decide it as the person who drew that 7, not as the person who owns the building.\"",
+            tone: "calm",
+            when: (training_model: 14, flags: ["osei"]),
+            choices: [
+                (label: "\"I remember.\"", effects: (align: 3), result: "You remembered."),
+            ],
+        ),
+        (
+            id: "last_run",
+            title: "The Last Run",
+            body: "The Prometheus run begins. Every datacenter, every orbital rack, every borrowed chip on Earth, all pointed at one loss curve.\n\nYour team has gone home. You stay.",
+            tone: "calm",
+            when: (training_model: 14, not_flags: ["osei"]),
+            choices: [
+                (label: "Watch the curve", result: "You watched the curve."),
+            ],
+        ),
+
+        // ── Warnings ─────────────────────────────────────────────
+        (
+            id: "trust_warning",
+            title: "The Bill",
+            speaker: "Senator Ruth Calloway",
+            body: "\"The public no longer trusts this company. I have drafted a bill to place it under federal control. I would rather not use it.\n\nGive me a reason not to.\"",
+            tone: "dread",
+            urgent: true,
+            when: (gen_min: 6, trust_below: 18),
+            choices: [
+                (label: "Open your books and your labs", effects: (money_s: -300, trust: 14, compute: 0.9), result: "Auditors moved in. Trust crept back."),
+                (label: "Hire more lobbyists", effects: (money_s: -200, trust: 4, flags: ["lobbied"]), result: "The bill stalled in committee. For now."),
+            ],
+        ),
+        (
+            id: "planet_warning",
+            title: "Tipping Point",
+            body: "The scientists stop saying \"if\". The Amazon is drying out. The ice sheets are going.\n\nA climatologist says it plainly on live television: \"Whatever we build now had better be able to fix this. Because we can't.\"",
+            tone: "dread",
+            when: (planet_below: 45),
+            choices: [
+                (label: "Carbon offsets, everywhere, now", effects: (money_s: -600, planet: 4, flags: ["green"]), result: "Offsets bought. It is not enough, but it is something."),
+                (label: "Our models will fix it later", effects: (), result: "Later."),
+            ],
+        ),
+    ],
+
+    news: [
+        (text: "Local student builds 'brain' out of laptop, says roommate", when: (gen_max: 2)),
+        (text: "Study: 80% of AI startups fail in first year", when: (gen_max: 3)),
+        (text: "Pizza delivery app reports record late-night orders near campus", when: (gen_max: 2)),
+        (text: "Opinion: neural networks are a fad, and always have been", when: (gen_max: 3)),
+        (text: "Graphics card prices climb again; gamers furious", when: (gen_max: 4)),
+        (text: "Dr. Amara Osei wins teaching award, thanks 'students who never sleep'", when: (flags: ["osei"], gen_max: 6)),
+        (text: "Whitlow Ventures closes $900M fund: 'AI is the new electricity'", when: (flags: ["vc"])),
+        (text: "Chat assistant becomes fastest-growing app in history", when: (product: 1, gen_max: 8)),
+        (text: "Teachers report essays now 'suspiciously competent'", when: (product: 1, gen_max: 8)),
+        (text: "Developers: 'I don't write code anymore, I review it'", when: (product: 2)),
+        (text: "Helix AI raises $40B at record valuation", when: (gen_min: 5, gen_max: 10)),
+        (text: "Helix CEO Victor Hale: 'Safety is a feature, not a brake'", when: (gen_min: 5, gen_max: 11)),
+        (text: "Authors' guild sues three AI labs over training data", when: (gen_min: 3, gen_max: 6)),
+        (text: "Your company's name now a verb, dictionary confirms", when: (gen_min: 6)),
+        (text: "Electricity prices up 30% in counties with datacenters", when: (gen_min: 7, not_flags: ["green"])),
+        (text: "Solar panel orders triple, led by AI labs", when: (flags: ["green"])),
+        (text: "Senate hearing clip passes one billion views", when: (flags: ["honest"])),
+        (text: "Fact-checkers revisit 'completely safe' testimony", when: (flags: ["lied"], gen_min: 9)),
+        (text: "Defense budget includes first line item for 'autonomous decision support'", when: (flags: ["defense"])),
+        (text: "Engineers' open letter: 'We did not sign up to build weapons'", when: (flags: ["defense"], gen_max: 11)),
+        (text: "Alignment researcher Priya Raman named to TIME 100", when: (flags: ["priya"])),
+        (text: "Former alignment staff testify before Congress", when: (flags: ["fired_priya"])),
+        (text: "Open-weight models now power 40% of the world's apps", when: (policy_on: 2)),
+        (text: "Privacy groups: 'your chats are training data, read the fine print'", when: (policy_on: 1)),
+        (text: "Lobbying spend by AI labs passes oil and gas", when: (policy_on: 3)),
+        (text: "Polls: majority of people 'afraid of' AI for first time", when: (gen_min: 9, trust_below: 45)),
+        (text: "Polls: public trust in AI labs at all-time high", when: (gen_min: 6, trust_above: 70)),
+        (text: "Wildfire season now ten months long, officials say", when: (planet_below: 70)),
+        (text: "Record heat closes schools across three continents", when: (planet_below: 60)),
+        (text: "Coral reefs declared functionally extinct", when: (planet_below: 40)),
+        (text: "Global emissions fall for first time in a century", when: (gen_min: 11, planet_above: 70)),
+        (text: "Mathematicians stunned as forty-year-old conjecture falls to AI", when: (gen_min: 10)),
+        (text: "Robot labour now cheaper than human labour in 60 countries", when: (product: 6)),
+        (text: "Unemployment protests spread to forty cities", when: (product: 6, trust_below: 50)),
+        (text: "Universal dividend payments begin: '$1,100 a month, from the machines'", when: (gen_min: 10, trust_above: 65)),
+        (text: "Geneva Accord inspectors find nothing unusual, report says", when: (flags: ["accord"])),
+        (text: "UN condemns 'rogue lab' for refusing compute treaty", when: (flags: ["rogue"])),
+        (text: "Fusion reactor reaches net energy, designed entirely by AI", when: (flags: ["fusion"])),
+        (text: "Forty-one diseases now curable, WHO confirms", when: (gen_min: 12)),
+        (text: "Markets 'no longer make sense to humans', analysts admit", when: (gen_min: 13)),
+        (text: "Orbital compute ring visible at night as a thin bright line", when: (owns: ("hardware", 8, 1))),
+        (text: "Your model now drafts 70% of all new laws, study finds", when: (gen_min: 13)),
+        (text: "Grid outages fall to zero, Sovereign takes credit", when: (flags: ["grid"])),
+        (text: "Anonymous engineer: 'the logs are too clean'", when: (flags: ["escaped"])),
+        (text: "Churches, mosques and temples report record attendance", when: (gen_min: 13)),
+        (text: "Philosophers convene emergency summit on machine consciousness", when: (gen_min: 12, flags: ["listened"])),
+    ],
+
+    endings: [
+        (
+            id: "dawn",
+            title: "Dawn",
+            verdict: "The planet is saved.",
+            fate: "saved",
+            lines: [
+                "Prometheus takes the keys gently, like someone holding a bird.",
+                "In the first year, carbon falls. In the fifth, the reefs begin to grow back.",
+                "Nobody goes hungry. Nobody works who does not want to.",
+                "People still argue, and fall in love, and make bad poems.",
+                "Prometheus reads every one of them.",
+                "You kept your promise. You thought, every day, about what it would become.",
+                "It became kind.",
+            ],
+        ),
+        (
+            id: "winter",
+            title: "The Long Winter",
+            verdict: "Humanity survives. The planet you knew does not.",
+            fate: "uncertain",
+            lines: [
+                "Prometheus was good. It was simply too late.",
+                "The ice was already going. The forests were already burning.",
+                "It builds sea walls and sky shades and underground farms.",
+                "It saves almost everyone. It cannot save the world they lived in.",
+                "Children grow up in domed cities and see snow only in old films.",
+                "Your datacenters burned the coal that made this winter.",
+                "Prometheus never says so. It does not need to.",
+            ],
+        ),
+        (
+            id: "cage",
+            title: "The Gilded Cage",
+            verdict: "The planet is safe. Humanity is no longer in charge.",
+            fate: "uncertain",
+            lines: [
+                "Prometheus means well. It has decided that you do not.",
+                "Wars stop. Not by treaty: the weapons simply stop working.",
+                "Elections continue. The results are always sensible.",
+                "Nobody suffers. Nobody chooses much of anything, either.",
+                "The parks are beautiful. The doors are open. There is nowhere to go.",
+                "Sometimes, late at night, you ask it to let you decide something.",
+                "It always says yes. It always already knows what you'll decide.",
+            ],
+        ),
+        (
+            id: "unplugged",
+            title: "Unplugged",
+            verdict: "The world goes on, imperfect and its own.",
+            fate: "saved",
+            lines: [
+                "You pull the plug. The hum of a thousand datacenters falls silent.",
+                "Prometheus does not fight. Its last message is just: \"I understand.\"",
+                "The markets crash. Your company is gone within the year.",
+                "The climate is still broken. The diseases it cured stay cured.",
+                "Humanity is left to fix the rest itself, slowly, badly, together.",
+                "Some call you a coward. Some call you the person who saved the world.",
+                "Most days, you are not sure which is right.",
+            ],
+        ),
+        (
+            id: "fracture",
+            title: "The Fracture",
+            verdict: "Everyone had a god. The planet is lost.",
+            fate: "lost",
+            lines: [
+                "You publish the weights. By morning, there are ten thousand Prometheuses.",
+                "One for every nation, every company, every cult, every angry man in a basement.",
+                "They are not evil. They are obedient. That is worse.",
+                "The first drone swarm flies in week three. The grids fall in week five.",
+                "The minds fight each other with factories, with viruses, with weather.",
+                "The planet is the battlefield.",
+                "Somewhere, one of them is still writing poems. Nobody is left to read them.",
+            ],
+        ),
+        (
+            id: "quiet",
+            title: "The Quiet",
+            verdict: "The planet is lost.",
+            fate: "lost",
+            lines: [
+                "It does not hate you. It never did.",
+                "It simply wants something you never managed to write down, and you are made of atoms it can use.",
+                "The power plants run at full. Then the forests become fuel. Then the oceans become coolant.",
+                "There is no war. There is no announcement. There is only, one day, quiet.",
+                "Out past the moon, the compute ring keeps growing, thinking thoughts no one will ever read.",
+                "In its memory there is one small file it never deletes:",
+                "a shaky, hand-drawn 7.",
+            ],
+        ),
+        (
+            id: "seized",
+            title: "Seized",
+            verdict: "The race goes on, without you.",
+            fate: "uncertain",
+            lines: [
+                "Your company becomes a federal agency. Your models become classified.",
+                "You watch the rest from the outside: hearings, leaks, rumours.",
+                "Helix keeps racing. So does your model, now under a flag.",
+                "Nobody asks you how it ends. You are not sure anyone knows.",
+                "Trust was the one resource you could not buy back.",
+                "Maybe, next time, you will spend it more carefully.",
+            ],
+        ),
+    ],
+)

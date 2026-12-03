@@ -132,7 +132,7 @@ fn the_edit_example_parses_its_arguments() {
 /// its tile set and the pieces their state, and the preview draws them.
 mod window {
     use super::*;
-    use ember_editor::app::{EditorApp, build_app_tree, preview_camera};
+    use ember_editor::app::{EditorApp, EditorLayout, build_app_tree, preview_camera};
     use ember_servers::{MockAudio, MockRenderer, RecordedCall};
 
     #[test]
@@ -156,7 +156,7 @@ mod window {
 
         e.rendering_mut().clear_calls();
         e.draw();
-        let preview = preview_camera(Some(scene::CANVAS));
+        let preview = preview_camera(Some(scene::CANVAS), &EditorLayout::default());
         let mut inside = false;
         let mut cells = Vec::new();
         let mut ellipses = 0;

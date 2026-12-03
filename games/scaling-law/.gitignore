@@ -1,0 +1,6 @@
+# Save files (native saves live in ~/.scaling-law/)
+run.ron
+meta.ron
+
+# Web build output
+dist/

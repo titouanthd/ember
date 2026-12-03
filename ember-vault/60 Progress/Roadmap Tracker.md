@@ -154,9 +154,10 @@ Rounds of [[Next Phase Plan — Engine v0.2 & Game 18]], in plan order.
 - [x] V3.0 editor spec delta *(2026-12-02: [[v0.2-ember-editor]], Part A as built, Part B contracts for V3.1–V3.3; discrepancy #16 closed)*
 - [x] V3.1 editor tile brush *(2026-12-02, ADR-055: palette, Paint / Erase / Pick, a stroke = one `SetProperty` on `rows`, tile sets read beside the scene; 17 tests)*
 - [ ] V3.2 Play / Stop · V3.3 scene picker + instances
-- [ ] V2.3 `AnimatedSprite`, `SpriteFrames`, `Tween`
+- [x] V2.3 `AnimatedSprite`, `SpriteFrames`, `Tween` *(ADR-057; Jade Garden's `animation.rs` moved to `ember_stdlib::tween`)*
+- [x] V2.4 web platform: `ember_stdlib::storage` + shared `scripts/build-web.sh` *(ADR-058, 2026-12-02: accretion / jade-garden / bore-inc save through it)*
 - [ ] G3 chapters 1–2 in the editor
-- [ ] V2.4 persistent nodes across a scene change *(ADR-058; added 2026-12-02; needed by G4)*
+- [ ] V2.5 persistent nodes across a scene change *(ADR-059; added 2026-12-02 as V2.4, renumbered when V2.4 / ADR-058 went to web storage; needed by G4)*
 - [ ] G4 menu, stars, chapter 3
 - [ ] V4 ported games on the v0.2 APIs: `frame.rs`, text helpers, typed queries *(added 2026-12-02; can run in parallel)*
 - [ ] G5 web + tag `v0.2.0`

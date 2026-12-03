@@ -969,6 +969,14 @@ poetic, never explanatory.
 
 ## 17. localStorage bridge (WASM) — detail
 
+> [!note] Moved to the engine (v0.2 V2.4, 2026-12-02)
+> The bridge below now lives in `ember_stdlib::storage` and
+> `crates/ember-stdlib/web/ember_storage.js` (plugin version 2, which adds
+> `ember_storage_len`); `src/save.rs` calls `Storage::new("accretion")`
+> with the same `save` key and RON, and `scripts/build-web.sh` copies the
+> plugin. Decision: [[v0.2-50-design-decisions#ADR-058: Cross-platform storage and a shared web build|ADR-058]].
+> This section is kept as the history of the design.
+
 This is **the first time** Ember uses `localStorage`. This section
 documents the implementation, as it will be reused by all future
 WASM games.

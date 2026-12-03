@@ -144,9 +144,9 @@ Override with `$JADE_GARDEN_PROGRESS` if you need a portable setup.
 
 ### Web
 
-Progress is **kept in memory** for the current browser tab. Best
-scores, stars, and poem fragments reset when the tab is closed.
-A `localStorage` bridge is planned but not yet shipped.
+Progress is saved to `localStorage["jade-garden:progress"]` (a RON
+string) through `ember_stdlib::storage` and the shared
+`ember_storage.js` plugin (ADR-058), so it survives a page reload.
 
 ## Development
 

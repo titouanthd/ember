@@ -65,5 +65,7 @@ ADR-001…049 live in [[50-design-decisions]] (v0.1); ADR-050 on in [[v0.2-50-de
 | 053 | [[v0.2-50-design-decisions#ADR-053: `TileSet` and the `TileMap` node\|`TileSet` and the `TileMap` node]] | ✅ V2.1 |
 | 054 | [[v0.2-50-design-decisions#ADR-054: Runtime scene change\|Runtime scene change]] | ✅ V2.2 |
 | 055 | [[v0.2-50-design-decisions#ADR-055: Editor tile brush\|Editor tile brush]] | ✅ V3.1 |
+| 057 | [[v0.2-50-design-decisions#ADR-057: `AnimatedSprite`, `SpriteFrames` and stdlib `Tween`\|`AnimatedSprite`, `SpriteFrames` and stdlib `Tween`]] | ✅ V2.3 |
+| 058 | [[v0.2-50-design-decisions#ADR-058: Cross-platform storage and a shared web build\|Cross-platform storage and a shared web build]] | ✅ V2.4 |
 
 New ADRs: copy [[ADR Template]], into [[v0.2-50-design-decisions]].
