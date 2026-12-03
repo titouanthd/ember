@@ -1,110 +1,43 @@
-//! Persistence: RON on native, localStorage on web (miniquad FFI).
+//! Persistence through `ember_stdlib::storage` (ADR-058).
 //!
 //! DESIGN §5.5. The `Game` struct is serialized as-is — no separate
 //! `Progress`/`RunState` split in V1.2 (that arrives with endgame).
 //!
 //! Native: `save.ron` in the working directory.
-//! Web:    `localStorage["accretion:save"]` (RON string).
+//! Web:    `localStorage["accretion:save"]` (RON string), through the
+//!         shared miniquad plugin `crates/ember-stdlib/web/ember_storage.js`.
 //!
-//! The web bridge uses a miniquad plugin (`tools/localStorage_plugin.js`)
-//! because `wasm-bindgen` is incompatible with miniquad's import system.
-//! See `BROWSER_BUILD.md` §2.D and DESIGN §17.
+//! Same key and format as the game's own bridge before V2.4, so existing
+//! browser saves still load.
+
+use ember_stdlib::storage::Storage;
 
 use crate::systems::Game;
 
-/// localStorage key — prefixed by the game name to avoid collisions
-/// when multiple Ember games share an itch.io domain.
-#[cfg(target_arch = "wasm32")]
-const SAVE_KEY: &str = "accretion:save";
+/// Namespace: the web key prefix (several Ember games share an itch.io
+/// origin).
+const NAMESPACE: &str = "accretion";
 
-/// Native save file name (working directory).
-#[cfg(not(target_arch = "wasm32"))]
-const SAVE_FILE: &str = "save.ron";
+/// The key: `save.ron` on native, `accretion:save` on the web.
+const SAVE_KEY: &str = "save";
 
-/// Maximum size of the web save buffer. 100 KB is >10× what a full
-/// Game needs (~5 KB), but bounds the FFI read safely.
-#[cfg(target_arch = "wasm32")]
-const MAX_WEB_SAVE_BYTES: usize = 100 * 1024;
+fn store() -> Storage {
+    Storage::new(NAMESPACE)
+}
 
-// ─── Native ────────────────────────────────────────────────────
-
-#[cfg(not(target_arch = "wasm32"))]
+/// Write the game. `true` on success.
 pub fn save(game: &Game) -> bool {
-    use std::path::PathBuf;
-    ember_core::io::save_to_file(&PathBuf::from(SAVE_FILE), game).is_ok()
+    store().save(SAVE_KEY, game)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+/// Read the saved game, `None` if there is none or it does not parse.
 pub fn load() -> Option<Game> {
-    use std::path::PathBuf;
-    let path = PathBuf::from(SAVE_FILE);
-    if !path.exists() {
-        return None;
-    }
-    ember_core::io::load_from_file(&path).ok()
+    store().load(SAVE_KEY)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+/// Delete the save. `true` if no save is left.
 pub fn delete() -> bool {
-    std::fs::remove_file(SAVE_FILE).is_ok()
-}
-
-// ─── Web (miniquad FFI) ───────────────────────────────────────
-
-#[cfg(target_arch = "wasm32")]
-unsafe extern "C" {
-    fn ember_storage_get(key: *const u8, out_buf: *mut u8, out_buf_len: usize) -> i32;
-    fn ember_storage_set(key: *const u8, value: *const u8) -> i32;
-    fn ember_storage_remove(key: *const u8) -> i32;
-}
-
-/// Read by miniquad's `init_plugins` and compared with the JS plugin's
-/// `version` (named `ember_storage`). Bump both together.
-#[cfg(target_arch = "wasm32")]
-#[unsafe(no_mangle)]
-pub extern "C" fn ember_storage_crate_version() -> u32 {
-    1
-}
-
-#[cfg(target_arch = "wasm32")]
-pub fn save(game: &Game) -> bool {
-    let Ok(text) = ron::ser::to_string(game) else {
-        return false;
-    };
-    let Ok(key) = std::ffi::CString::new(SAVE_KEY) else {
-        return false;
-    };
-    let Ok(value) = std::ffi::CString::new(text) else {
-        return false;
-    };
-    unsafe { ember_storage_set(key.as_ptr() as *const u8, value.as_ptr() as *const u8) == 0 }
-}
-
-#[cfg(target_arch = "wasm32")]
-pub fn load() -> Option<Game> {
-    let key = std::ffi::CString::new(SAVE_KEY).ok()?;
-    let mut buf = vec![0u8; MAX_WEB_SAVE_BYTES];
-    let n = unsafe {
-        ember_storage_get(
-            key.as_ptr() as *const u8,
-            buf.as_mut_ptr(),
-            MAX_WEB_SAVE_BYTES,
-        )
-    };
-    if n <= 0 {
-        return None;
-    }
-    buf.truncate(n as usize);
-    let text = String::from_utf8(buf).ok()?;
-    ron::from_str(&text).ok()
-}
-
-#[cfg(target_arch = "wasm32")]
-pub fn delete() -> bool {
-    let Ok(key) = std::ffi::CString::new(SAVE_KEY) else {
-        return false;
-    };
-    unsafe { ember_storage_remove(key.as_ptr() as *const u8) == 0 }
+    store().remove(SAVE_KEY)
 }
 
 // ─── Tests (native only) ──────────────────────────────────────
@@ -196,7 +129,7 @@ mod tests {
     fn load_returns_none_when_file_is_garbage() {
         let _lock = TEST_LOCK.lock().unwrap();
         let _guard = TempSave;
-        std::fs::write(SAVE_FILE, "not valid ron").unwrap();
+        assert!(store().set(SAVE_KEY, "not valid ron"));
         assert!(load().is_none());
     }
 

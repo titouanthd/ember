@@ -82,7 +82,7 @@ src/
   background.rs  — parallax backdrop
   sprites/       — procedural Archie / truck sprite generators
   audio.rs       — MusicPlayer (native + wasm)
-  progress.rs    — save / load (RON native, in-memory wasm)
+  progress.rs    — save / load (RON native, localStorage wasm)
   rng.rs         — deterministic level seeds
   fonts.rs       — font loading
 ```

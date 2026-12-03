@@ -26,7 +26,7 @@ this workspace.
 rustup target add wasm32-unknown-unknown
 ```
 
-The `tools/build-web.sh` scripts auto-install the target if it is missing,
+`scripts/build-web.sh` (§3) auto-installs the target if it is missing,
 but installing it once avoids a spurious first-run build failure.
 
 ### Dependency target-gating (mandatory)
@@ -134,45 +134,34 @@ async fn main() {
 }
 ```
 
-### D. Progression / save files
+### D. Progression / save files — `ember_stdlib::storage`
 
-There are two supported strategies. Choose deliberately:
+Since v0.2 V2.4 ([[v0.2-50-design-decisions#ADR-058: Cross-platform storage and a shared web build|ADR-058]],
+spec [[v0.2-ember-stdlib-storage]]) saves go through one stdlib type:
 
-1. **In-memory only** (jade-garden, pagoda): progress survives scene changes
-   but not a page reload. Use a `thread_local` buffer on `wasm32`.
+```rust
+use ember_stdlib::storage::Storage;
 
-   ```rust
-   #[cfg(target_arch = "wasm32")]
-   thread_local! {
-       static IN_MEMORY_PROGRESS: RefCell<Option<String>> = const { RefCell::new(None) };
-   }
-   ```
+let store = Storage::new("my-game");            // web key prefix "my-game:"
+let progress: Progress = store.load("progress").unwrap_or_default();
+store.save("progress", &progress);              // native: ./progress.ron
+```
 
-2. **Real `localStorage`** (accretion): a miniquad plugin exposes three C
-   functions, and the Rust side calls them through `unsafe extern "C"`. This
-   is the only option that survives reloads without `wasm-bindgen`.
+* **Native:** `<dir>/<key>.ron`, `dir` = working directory
+  (`Storage::in_dir(ns, dir)` for a user-data folder or a test dir).
+* **Web:** `localStorage["<namespace>:<key>"]`. Prefix per game: several
+  Ember games share the itch.io origin.
+* The bridge is a miniquad plugin, `crates/ember-stdlib/web/ember_storage.js`
+  (no `wasm-bindgen`, §1). Its FFI and the `ember_storage_crate_version`
+  export live once in `ember_stdlib::storage`; the export reaches the
+  game's wasm on its own, **the game references nothing**. The page loads
+  the plugin after `mq_js_bundle.js` (§4); the shared build copies it.
+* No size cap: plugin version 2 asks for the value's length first.
 
-   * JS side: `games/accretion/tools/localStorage_plugin.js`, loaded **after**
-     `mq_js_bundle.js` (it extends `LibraryManager.library`).
-   * Rust side: `games/accretion/src/save.rs`, with `#[cfg(target_arch =
-     "wasm32")]` FFI declarations and a native `save.ron` fallback.
-   * Key names must be prefixed per game (`accretion:save`) because several
-     Ember games share the same itch.io origin.
-   * Read buffers are bounded (`MAX_WEB_SAVE_BYTES = 100 KB`) and
-     null-terminated; truncate to the returned length before parsing RON.
-
-   ```rust
-   #[cfg(target_arch = "wasm32")]
-   unsafe extern "C" {
-       fn ember_storage_get(key: *const u8, out_buf: *mut u8, out_buf_len: usize) -> i32;
-       fn ember_storage_set(key: *const u8, value: *const u8) -> i32;
-       fn ember_storage_remove(key: *const u8) -> i32;
-   }
-   ```
-
-The plugin is not yet extracted into a shared helper — copy
-`tools/localStorage_plugin.js` and `save.rs` from accretion when porting the
-pattern to another game (see §8).
+Users: accretion (`accretion:save`, same key and RON as its old bridge, so
+old browser saves load), jade-garden and bore-inc (`<slug>:progress`; their
+native user-data paths are unchanged). Pagoda's web best score is still
+in-memory (a `thread_local`); moving it is one `Storage` call.
 
 ### E. Procedural audio (pagoda)
 
@@ -191,172 +180,66 @@ preloaded before the loop (§2.C). Pagoda generates its clips offline with
 
 ---
 
-## 3. The build script (`games/<game>/tools/build-web.sh`)
+## 3. The build script (`scripts/build-web.sh`)
 
-Every browser-targeted game has **its own** `tools/build-web.sh` at
-`games/<game>/tools/build-web.sh` (not at the workspace root). The script
-derives `CRATE_DIR` and `WORKSPACE_DIR` from its own location, so it works
-for any game without modification.
-
-The section that resolves `mq_js_bundle.js` is the **only** part that must
-match byte-for-byte across games — it is what guarantees the JS glue matches
-the compiled `macroquad` binary.
-
-### 3.1 The shared `mq_js_bundle.js` resolution block
-
-```bash
-# ─── Resolve mq_js_bundle.js for the EXACT locked macroquad version ───
-#
-# The bundle must match the compiled macroquad binary byte-for-byte.
-# We resolve the version from Cargo.lock (never hardcoded), and try:
-#   1. the cargo registry (canonical source of truth),
-#   2. a version-keyed cache (cannot go stale across a macroquad bump),
-#   3. a CDN download of that exact version.
-BUNDLE="$OUT/mq_js_bundle.js"
-
-MQ_VERSION="$(awk '/^name = "macroquad"$/{getline; gsub(/[^0-9.]/,"",$3); print $3; exit}' \
-    "$WORKSPACE_DIR/Cargo.lock")"
-
-if [ -z "$MQ_VERSION" ]; then
-    echo "ERROR: could not determine macroquad version from Cargo.lock"
-    exit 1
-fi
-
-CACHE="$SCRIPT_DIR/.cache/mq_js_bundle-${MQ_VERSION}.js"
-REGISTRY_BUNDLE="$(find "${HOME}/.cargo/registry/src" \
-    -path "*macroquad-${MQ_VERSION}/js/mq_js_bundle.js" -type f 2>/dev/null | head -n 1 || true)"
-
-if [ -n "$REGISTRY_BUNDLE" ] && [ -f "$REGISTRY_BUNDLE" ]; then
-    echo "→ mq_js_bundle.js ← cargo registry (macroquad $MQ_VERSION)"
-    echo "   $REGISTRY_BUNDLE"
-    cp "$REGISTRY_BUNDLE" "$BUNDLE"
-elif [ -f "$CACHE" ]; then
-    echo "→ mq_js_bundle.js ← cache (macroquad $MQ_VERSION)"
-    echo "   $CACHE"
-    cp "$CACHE" "$BUNDLE"
-else
-    echo "→ mq_js_bundle.js ← download (macroquad $MQ_VERSION)"
-    mkdir -p "$SCRIPT_DIR/.cache"
-    if curl -L --fail --silent --show-error \
-        -o "$CACHE" \
-        "https://cdn.jsdelivr.net/gh/not-fl3/macroquad@${MQ_VERSION}/js/mq_js_bundle.js"; then
-        cp "$CACHE" "$BUNDLE"
-    else
-        echo "ERROR: could not fetch mq_js_bundle.js for macroquad $MQ_VERSION."
-        echo ""
-        echo "Download it manually:"
-        echo "  1. Go to https://github.com/not-fl3/macroquad"
-        echo "  2. Navigate to 'js/mq_js_bundle.js' at tag $MQ_VERSION"
-        echo "  3. Save it to: $CACHE"
-        echo "  4. Re-run this script"
-        exit 1
-    fi
-fi
-```
-
-**Do not** revert this to a hardcoded version or an unscoped
-`find … '*macroquad-*' …`. The old form silently picked whichever macroquad
-version happened to be first in `~/.cargo/registry/src/`, which is the exact
-failure mode this guide's pitfall list used to warn about. The block above
-makes that failure impossible (cache is version-keyed, registry path is
-version-scoped) and diagnosable (every message names the resolved version).
-
-### 3.2 Full template (`bore-inc`)
+One shared script builds any game (v0.2 V2.4, ADR-058). Each web game keeps
+a `tools/build-web.sh` that only calls it, so `make web GAME=<game>` works
+unchanged:
 
 ```bash
 #!/usr/bin/env bash
-# Builds the WebAssembly bundle for itch.io (HTML5 play).
-#
-# Output:
-#   dist/web/
-#     ├── index.html
-#     ├── mq_js_bundle.js
-#     ├── bore-inc.wasm
-#     └── assets/
-#
-# Usage:
-#     chmod +x tools/build-web.sh
-#     ./tools/build-web.sh
-
 set -euo pipefail
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CRATE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-WORKSPACE_DIR="$(cd "$CRATE_DIR/../.." && pwd)"
-
-OUT="$CRATE_DIR/dist/web"
-WASM_SRC="$WORKSPACE_DIR/target/wasm32-unknown-unknown/release/bore-inc.wasm"
-
-# ─── 1. Ensure the wasm32 target is installed ───
-if ! rustup target list --installed | grep -q wasm32-unknown-unknown; then
-    echo "→ Installing wasm32-unknown-unknown target…"
-    rustup target add wasm32-unknown-unknown
-fi
-
-# ─── 2. Build the release binary for wasm ───
-echo "→ Building bore-inc for wasm32…"
-(cd "$WORKSPACE_DIR" && cargo build --release --target wasm32-unknown-unknown -p bore-inc)
-
-if [ ! -f "$WASM_SRC" ]; then
-    echo "ERROR: wasm binary not found at $WASM_SRC"
-    exit 1
-fi
-
-# ─── 3. Fresh output directory ───
-rm -rf "$OUT"
-mkdir -p "$OUT"
-cp "$WASM_SRC" "$OUT/bore-inc.wasm"
-
-# ─── 4. Resolve mq_js_bundle.js ───  (see §3.1)
-
-# ─── 5. HTML shell ───
-cp "$CRATE_DIR/web/index.html" "$OUT/index.html"
-
-# ─── 6. Assets (clean of dev files) ───
-if [ -d "$CRATE_DIR/assets" ]; then
-    cp -R "$CRATE_DIR/assets" "$OUT/assets"
-    rm -f "$OUT/assets/.env"
-    rm -f "$OUT/assets/progress.ron"
-fi
-
-# ─── 7. wasm-opt (optional) ───
-if command -v wasm-opt >/dev/null 2>&1; then
-    echo "→ Running wasm-opt…"
-    wasm-opt -Oz "$OUT/bore-inc.wasm" -o "$OUT/bore-inc.wasm"
-else
-    echo "ℹ️  wasm-opt not found. Skipping optimization."
-    echo "   Install with: brew install binaryen"
-fi
-
-# ─── 8. Report ───
-echo ""
-echo "✅ Web bundle ready: $OUT"
-du -sh "$OUT"
-ls -la "$OUT"
+WORKSPACE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+exec "$WORKSPACE_DIR/scripts/build-web.sh" my-game "$@"
 ```
 
-### 3.3 Per-game divergence (allowed)
+```text
+scripts/build-web.sh <crate> [--out <dir>] [--assets <dir>]... [--exclude <name>]...
+                             [--copy <file>]... [--no-opt]
+```
 
-Only the following differ between games. **Nothing else should.**
+| Step | What it does |
+|---|---|
+| checks | `games/<crate>/Cargo.toml` and `web/index.html` exist; the shell loads `ember_storage.js` **after** `mq_js_bundle.js` |
+| 1 | installs `wasm32-unknown-unknown` if missing |
+| 2 | `cargo build --release --target wasm32-unknown-unknown -p <crate>` |
+| 3 | fresh `<out>` (default `games/<crate>/dist/web`), copies `<crate>.wasm` (bin name = crate name) |
+| 4 | `mq_js_bundle.js` for the exact macroquad version (§3.1) |
+| 5 | `index.html`, `ember_storage.js`, each `--copy` file |
+| 6 | each `--assets <dir>` merged into `<out>/assets/`, then `--exclude <name>` deleted from it |
+| 7 | `wasm-opt -Oz` if installed (`brew install binaryen`), unless `--no-opt` |
+| 8 | report (`du`, `ls`) |
+
+Game-specific steps (generating media, building an icon) go in the
+game's wrapper, before or after the `exec`/call. Today none of the four
+games copies assets: their fonts, levels, sprites and sounds are built in
+with `include_bytes!` / `include_str!`.
+
+### 3.1 `mq_js_bundle.js` resolution
+
+The bundle must match the compiled macroquad byte-for-byte. The version
+comes from `Cargo.lock` (never hardcoded), and the file from, in order:
+
+1. the cargo registry, `$CARGO_HOME/registry/src/*/macroquad-<ver>/js/mq_js_bundle.js`
+   (version-scoped path);
+2. a version-keyed cache, `target/web-cache/mq_js_bundle-<ver>.js`;
+3. a jsDelivr download of that exact tag, then cached.
+
+**Do not** revert this to a hardcoded version or an unscoped
+`find … '*macroquad-*' …`: that silently picks whichever macroquad version
+is first in the registry. Every message names the resolved version. The
+four per-game copies of this block (Rule of Three met 4×) are gone; fix it
+once, in `scripts/build-web.sh`.
+
+### 3.2 Per-game divergence
 
 | Aspect | `jade-garden` | `bore-inc` | `accretion` | `pagoda` |
 |---|---|---|---|---|
-| Wasm binary name | `jade-garden.wasm` | `bore-inc.wasm` | `accretion.wasm` | `pagoda.wasm` |
-| Crate name in `cargo build -p` | `jade-garden` | `bore-inc` | `accretion` | `pagoda` |
-| Extra copied file | — | — | `localStorage_plugin.js` | — |
-| Extra asset stripping | `NotoSansSC-Regular.{otf,ttf}`, `icon-256.png` | — | — | — |
-| Audio assets | `music.mp3` + SFX | — | — | procedural `sfx/*.wav` |
-| Save strategy | in-memory | none | `localStorage` | in-memory |
-
-When porting a new game, copy the closest script and change only those
-columns. Do **not** re-derive `mq_js_bundle.js` resolution by hand.
-
-Four copies of the resolver now exist. Extracting it into
-`tools/fetch-mq-bundle.sh` is overdue (Rule of Three: 4x), but was deferred
-until the ports stopped changing. Until it is extracted, any fix to §3.1 must
-be applied to all four scripts.
-
----
+| Wasm / crate name | `jade-garden` | `bore-inc` | `accretion` | `pagoda` |
+| Extra options | — | — | — | — |
+| Audio assets | `music.mp3` + SFX, built in | — | — | procedural `sfx/*.wav`, built in |
+| Save (web) | `localStorage` `jade-garden:progress` | `localStorage` `bore-inc:progress` | `localStorage` `accretion:save` | in-memory |
+| itch.io media | `tools/itch-media/` | — | — | `tools/itch-media/` |
 
 ## 4. The HTML shell (`web/index.html`)
 
@@ -383,6 +266,7 @@ Macroquad requires a specific setup to initialize WebGL and map input events.
     </div>
 
     <script src="mq_js_bundle.js"></script>
+    <script src="ember_storage.js"></script>
     <script>
         if (typeof load !== 'function') {
             document.getElementById('glcanvas').style.display = 'none';
@@ -396,7 +280,7 @@ Macroquad requires a specific setup to initialize WebGL and map input events.
 ```
 
 The `.wasm` filename in `load(...)` **must** match the name produced by
-`build-web.sh`.
+`scripts/build-web.sh` (`<crate>.wasm`).
 
 ### 4.1 Mobile / touch shell (pagoda)
 
@@ -413,22 +297,14 @@ Pagoda adds a mobile-oriented shell on top of the template:
   converted from window space to the virtual canvas with
   `render::window_to_virtual`, which returns `None` in the letterbox bars.
 
-### 4.2 localStorage plugin shell (accretion)
+### 4.2 The storage plugin (every game)
 
-Load the plugin **after** `mq_js_bundle.js` and **before** `load(...)`:
-
-```html
-<script src="mq_js_bundle.js"></script>
-<script src="localStorage_plugin.js"></script>
-<script>
-    load("accretion.wasm");
-</script>
-```
-
-If the plugin is loaded first, `mergeInto` / `LibraryManager` is undefined and
-the wasm module fails to link (`ember_storage_get` missing).
-
----
+Every shell loads `ember_storage.js` **after** `mq_js_bundle.js` and
+**before** `load(...)`, as in the template above. `scripts/build-web.sh`
+refuses a shell that does not. If the plugin comes first,
+`miniquad_add_plugin` is undefined and the storage imports are stubbed
+with "Missed function" warnings (saves silently do nothing). A game that
+never saves only gets a console line saying the plugin is not used.
 
 ## 5. Local testing
 
@@ -453,7 +329,7 @@ reload (Cmd+Shift+R / Ctrl+Shift+R) after every rebuild.
    of the `.zip`.
    ```bash
    cd dist/web
-   zip -r ../../my-game-web.zip index.html my-game.wasm mq_js_bundle.js assets
+   zip -r ../../my-game-web.zip .    # index.html, my-game.wasm, mq_js_bundle.js, ember_storage.js, assets/
    ```
 2. **Upload** to Itch.io.
 3. **Kind of Project:** HTML.
@@ -467,7 +343,9 @@ reload (Cmd+Shift+R / Ctrl+Shift+R) after every rebuild.
 
 *   **`LinkError` on load / missing imports:** `wasm-bindgen` snuck into the
     dependency tree. Remove it. If the missing import is `ember_storage_get`,
-    the localStorage plugin is absent or loaded before `mq_js_bundle.js`.
+    `ember_storage.js` is absent or loaded before `mq_js_bundle.js` (§4.2).
+    A console error "Plugin ember_storage version mismatch" means the page
+    has an old copy of the plugin: rebuild with `scripts/build-web.sh`.
 *   **Panic on load:** you called `Instant::now()` or `SystemTime::now()`.
     Accumulate `f32` from `dt` (see §2.B).
 *   **Assets 404:** `paths.rs` returned a native OS path on `wasm32`. Return
@@ -484,8 +362,8 @@ reload (Cmd+Shift+R / Ctrl+Shift+R) after every rebuild.
     mobile viewport meta tag (see §4.1).
 *   **Version mismatch / stale JS glue:** should not happen — §3.1 keys the
     cache on the exact `Cargo.lock` version and scopes the registry lookup.
-    If you see it, someone reverted the script to a hardcoded version or
-    `find '*macroquad-*'`. Fix the script, not the symptom.
+    If you see it, someone reverted `scripts/build-web.sh` to a hardcoded
+    version or `find '*macroquad-*'`. Fix the script, not the symptom.
 *   **Black screen / half-rendered:** `next_frame().await` called twice per
     loop iteration. It must be exactly once.
 *   **Wasm too big:** install `binaryen` (`brew install binaryen`); the
@@ -495,23 +373,19 @@ reload (Cmd+Shift+R / Ctrl+Shift+R) after every rebuild.
 
 ## 8. Status of the four reference ports
 
-*   `games/jade-garden` — **shipped** to itch.io. Full feature parity except
-    for web save (in-memory only, §2.D), web SFX (silent), and the Halloween
-    teaser (needs `SystemTime`).
+*   `games/jade-garden` — **shipped** to itch.io. Web progress persists in
+    `localStorage` since V2.4. Web SFX are silent, and the Halloween teaser
+    needs `SystemTime`.
 *   `games/bore-inc` — **abandoned jam project**, kept as a WASM reference.
-    It still compiles for wasm and is a member of `cargo test --workspace`
-    (223 tests), so a macroquad / glam bump will break it first. Do not delete
-    it while it remains a useful example; do expect to fix it on bumps.
-*   `games/accretion` — **playable WASM port** with the first real
-    `localStorage` save (§2.D). Committed `dist/web` bundle. This is the
-    reference for persistence and for the plugin loading order (§4.2).
+    It still compiles for wasm and is a member of `cargo test --workspace`,
+    so a macroquad / glam bump will break it first. Web progress persists
+    since V2.4.
+*   `games/accretion` — **playable WASM port**, the first with a
+    `localStorage` save; since V2.4 it goes through `ember_stdlib::storage`
+    with the same key and format.
 *   `games/pagoda` — **playable mobile-first WASM port** with procedural SFX
-    (§2.E), a touch shell (§4.1), a Noto Sans SC subset, and a committed
-    `dist/web` bundle. This is the reference for mobile and audio. Its web
-    save is still in-memory.
+    (§2.E), a touch shell (§4.1) and a Noto Sans SC subset. The reference
+    for mobile and audio. Its web best score is still in-memory.
 
-The shared `mq_js_bundle.js` resolver has now been copied four times. Under
-the Rule of Three it should already have been extracted; do it in the next
-session that touches a build script, before porting a fifth game. Likewise,
-the localStorage bridge is proven but still local to accretion — port it to
-pagoda (replacing the in-memory save) and then extract it.
+The bundle resolver and the `localStorage` bridge, both once copied per
+game, are shared since V2.4 (`scripts/build-web.sh`, `ember_stdlib::storage`).
