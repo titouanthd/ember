@@ -1,0 +1,22 @@
+[package]
+name = "scaling-law"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ember-core.workspace = true
+ember-stdlib.workspace = true
+ember.workspace = true
+ember-input.workspace = true
+ember-servers.workspace = true
+glam.workspace = true
+serde.workspace = true
+ron.workspace = true
+
+[lib]
+name = "scaling_law"
+path = "src/lib.rs"
+
+[[bin]]
+name = "scaling-law"
+path = "src/main.rs"
