@@ -177,3 +177,121 @@ mod window {
         assert!(ellipses >= 2, "two lanterns");
     }
 }
+
+// --- Play in the editor (V3.2, ADR-056) --------------------------------------
+
+mod play {
+    use super::scratch;
+    use ember::prelude::*;
+    use ember_editor::Document;
+    use ember_editor::app::{EditorApp, build_app_tree};
+    use ember_servers::{MockAudio, MockRenderer};
+    use moon_gate::Dir;
+    use moon_gate::scene::{self, Courtyard, LEVEL_FILES};
+
+    type Editor = SceneLoop<MockRenderer, MockAudio>;
+
+    fn editor(test: &str, index: usize) -> (Editor, std::path::PathBuf) {
+        let path = scratch(test, index);
+        let doc = Document::open(&path, scene::classes()).unwrap();
+        let app = EditorApp::new(doc)
+            .with_viewport(Some(scene::CANVAS))
+            .with_action_map(Some(scene::action_map()));
+        let mut e = SceneLoop::new(
+            build_app_tree(app),
+            MockRenderer::new(),
+            MockAudio::new(),
+            Rect::new(0.0, 0.0, 1100.0, 700.0),
+        );
+        assert!(e.init());
+        e.draw();
+        (e, path)
+    }
+
+    fn step(e: &mut Editor, keys: &[Key]) -> bool {
+        e.set_input(Input {
+            keys_pressed: keys.to_vec(),
+            keys_down: keys.to_vec(),
+            ..Default::default()
+        });
+        let running = e.process(1.0 / 60.0);
+        e.draw();
+        running
+    }
+
+    /// `key` pressed for one frame, then released for one.
+    fn press(e: &mut Editor, key: Key) -> bool {
+        step(e, &[key]) && step(e, &[])
+    }
+
+    fn app(e: &Editor) -> &EditorApp {
+        let root = e.tree.root().unwrap();
+        e.tree.get(root).unwrap().as_any().downcast_ref().unwrap()
+    }
+
+    /// The level being played.
+    fn played(e: &Editor) -> &Courtyard {
+        let tree = app(e).play_session().expect("playing").tree();
+        tree.get_as::<Courtyard>(tree.root().unwrap()).unwrap()
+    }
+
+    fn key(dir: Dir) -> Key {
+        match dir {
+            Dir::Up => Key::Up,
+            Dir::Down => Key::Down,
+            Dir::Left => Key::Left,
+            Dir::Right => Key::Right,
+        }
+    }
+
+    #[test]
+    fn level_1_01_plays_to_a_win_and_stop_leaves_the_file_alone() {
+        let (mut e, path) = editor("play-win", 0);
+        press(&mut e, Key::F5);
+        assert!(app(&e).is_playing(), "{}", app(&e).status);
+        let moves = moon_gate::solve(played(&e).game.as_ref().unwrap().level()).unwrap();
+        for dir in moves {
+            assert!(press(&mut e, key(dir)));
+        }
+        let game = played(&e).game.as_ref().unwrap();
+        assert!(game.is_won());
+        assert!(game.within_par(played(&e).par as usize));
+        // Enter: the game's scene change (ADR-054) builds the next level
+        // with the editor's classes.
+        assert!(press(&mut e, Key::Enter));
+        assert!(app(&e).is_playing(), "{}", app(&e).status);
+        assert_eq!(played(&e).title, "Two Lanterns");
+        assert!(!played(&e).game.as_ref().unwrap().is_won());
+
+        press(&mut e, Key::F5);
+        assert!(!app(&e).is_playing());
+        assert!(!app(&e).doc.is_dirty());
+        assert!(app(&e).doc.undo_stack().is_empty());
+        // Nothing was saved, and saving now writes the level unchanged.
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), LEVEL_FILES[0].text);
+        assert_eq!(
+            app(&e).doc.to_scene().unwrap().to_ron(),
+            LEVEL_FILES[0].text
+        );
+    }
+
+    #[test]
+    fn the_game_escape_stops_play_and_the_editor_keeps_running() {
+        let (mut e, _) = editor("play-escape", 1);
+        press(&mut e, Key::F5);
+        assert!(app(&e).is_playing());
+        assert!(press(&mut e, Key::Escape));
+        assert!(!app(&e).is_playing());
+        assert!(press(&mut e, Key::F5), "plays again");
+        assert!(app(&e).is_playing());
+    }
+
+    #[test]
+    fn play_draws_the_board_in_the_preview() {
+        let (mut e, _) = editor("play-draw", 0);
+        e.rendering_mut().clear_calls();
+        press(&mut e, Key::F5);
+        let text = format!("{:?}", e.rendering().calls());
+        assert!(text.contains("First Light"), "the HUD title is drawn");
+    }
+}

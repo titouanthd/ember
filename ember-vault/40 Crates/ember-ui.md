@@ -27,6 +27,7 @@ ember-scene, ember-servers
 ## Spec
 
 - [[24-ember-ui]]
+- Editor-grade additions (V3.2b, [[v0.2-50-design-decisions#ADR-061: Editor chrome and editor-grade `ember-ui` widgets|ADR-061]]): `ButtonStyle` (Flat / Accent / Tab, `selected`, `hint`, `indent`, `tint`), theme tokens, `.expanding()` box children, `.blocking()` pointer-blocking controls, `Panel::transparent()`. Tests: `tests/styles.rs`.
 
 ## See also
 

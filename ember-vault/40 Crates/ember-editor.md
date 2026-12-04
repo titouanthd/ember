@@ -27,6 +27,7 @@ Scene inspector POC (planned)
 ## Spec
 
 - [[v0.2-ember-editor]] (V3.0, 2026-12-02): the editor as built after G2, and the contracts for V3.1 tile brush, V3.2 Play / Stop, V3.3 scene picker + instances. The status above is the Phase 6 snapshot; the spec is current.
+- Window chrome (V3.2b, [[v0.2-50-design-decisions#ADR-061: Editor chrome and editor-grade `ember-ui` widgets|ADR-061]]): menu bar, toolbar, docked tabs, status bar; `app::style` holds the theme. The font is a Noto Sans subset (SIL OFL 1.1), see `src/font.rs`.
 
 ## See also
 
