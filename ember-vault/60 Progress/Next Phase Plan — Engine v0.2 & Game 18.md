@@ -68,7 +68,7 @@ Live checklist: [[Roadmap Tracker]] · previous plan: [[Next Phase Plan — Migr
 | 13 | **Persistent nodes across a scene change** (Godot's autoloads): nodes marked persistent survive `change_scene`, reachable by name from any scene | V2.2 left them out; G4's stars, progress and music must outlive each level (added 2026-12-02) | V2.5 |
 | 14 | **Ported games on the v0.2 APIs**: drop local `frame.rs` / `time` counters, local text helpers, hand-rolled class lookups | proves V1.1, V1.2 and V1.4 beyond Moon Gate; removes copies left after v0.1 (added 2026-12-02) | V4 |
 
-**Out** (stay v0.3+ candidates, per [[00-overview]] §5.2): wgpu backend, ECS, scripting, networking, 3D, scene/code hot reload, profiler UI, Windows CI, visual regression tests. Physics against tiles is out too: the puzzle moves on the grid, no bodies needed.
+**Out** (stay v0.3+ candidates, per [[00-overview]] §5.2): ~~wgpu backend, ECS~~ (dropped for good on 2026-12-04: [[v0.3-50-design-decisions|ADR-062 / 063]]), scripting, networking, 3D, scene/code hot reload, profiler UI, Windows CI, visual regression tests. Physics against tiles is out too: the puzzle moves on the grid, no bodies needed.
 
 **Debt to pay in passing** (only where a round touches the file): `unwrap` in engine code (discrepancy #12), `trybuild` failure tests for `ember-macros`, ~~the WASM `fetch-mq-bundle.sh` helper (Rule of Three met 4×, [[Browser Build (WASM)]]) in G5~~ paid in V2.4: the whole web build is shared (`scripts/build-web.sh`).
 
@@ -144,7 +144,7 @@ G1 needs no engine change, so it can run in parallel with V1.x (different files:
 
 ## Rounds added on 2026-12-02 (V3.0, V2.5, V4)
 
-Chosen by the user after G2, to give v0.2 more weight before v0.3 is planned (options 1, 4 and 5 of the post-G2 review; the [[Refactor Research Recap 2026-12-02|research recap]]'s wgpu, Lua and ECS stay v0.3).
+Chosen by the user after G2, to give v0.2 more weight before v0.3 is planned (options 1, 4 and 5 of the post-G2 review; the [[Refactor Research Recap 2026-12-02|research recap]]'s wgpu, Lua and ECS stay v0.3 — since rejected on 2026-12-04, see [[Next Phase Plan — Engine v0.3 Architecture]]).
 
 - **V3.0 — Editor spec delta (0.5 session).** New `10 Engine Spec v0.2/v0.2-ember-editor.md`, listed in [[v0.2 Spec Index]]. Part 1, *as built*: editor as a library and a game's `ClassDB` (ADR-039), preview camera (ADR-040), `Document` and its commands with undo (ADR-045), lossless resave, typed inspector and `#[export(enum)]` (ADR-049), the panel nodes and their messages. Part 2, *to build*: the contracts for V3.1 tile brush, V3.2 Play / Stop and V3.3 scene picker + instances, each round filling in its ADR. Also fixes [[Doc–Code Discrepancies]] #16 (stray `---S`) in passing. No code.
 - **V2.5 — Persistent nodes (1 session, ADR-059).** *(Planned as V2.4 / ADR-058; renumbered when V2.4 / ADR-058 shipped web storage.)* A node marked persistent (from code, e.g. `tree.make_persistent(id)`, or `persistent: true` on a root-level `.escene` entry — to be settled by the ADR) lives outside the current scene's subtree and is not finalized by `apply_scene_change`; any scene reaches it by name (`ctx.persistent::<T>("Progress")`). Order: persistent nodes process before the scene, in the order they were added. Tests in `crates/ember-scene/tests/persistent_nodes.rs`: survives a chain of changes, keeps its groups and signal connections, `ready` once, removed explicitly, a failed change leaves it alone. Moon Gate's first user is G4's `Progress` node (stars, save data via `Persistence<T>`, music).

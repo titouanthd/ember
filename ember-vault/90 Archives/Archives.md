@@ -35,4 +35,10 @@ Links still resolve. Obsidian and `scripts/check_vault.py` find a note by its na
 | [[Bore Inc — Session2]] | jam implementation session log | [[Bore Inc]] |
 | [[Jade Garden — Release]] | v0.1.0 release status as of Session 17.9 | [[Jade Garden]] |
 
+## Research (`90 Archives/Research`)
+
+| Note | What it was | Replaced by |
+|---|---|---|
+| [[Refactor Research Recap 2026-12-02]] | outside brief: wgpu, kira, Lua, egui editor, NodeTree + ECS hybrid — **rejected** 2026-12-04 | [[Next Phase Plan — Engine v0.3 Architecture]], [[v0.3-50-design-decisions]] |
+
 Game **design** notes (`30 Games/<Game>/<Game> — Design`) are not archived. They still describe how each game plays, and the migration keeps that behaviour unchanged.

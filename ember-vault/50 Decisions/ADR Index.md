@@ -6,13 +6,13 @@ generated: "2026-11-22"
 
 # Architecture Decision Records
 
-ADR-001…049 live in [[50-design-decisions]] (v0.1); ADR-050 on in [[v0.2-50-design-decisions]] (v0.2). Each link below jumps to its heading. The *Code* column is this vault's assessment against the `main` branch.
+ADR-001…049 live in [[50-design-decisions]] (v0.1); ADR-050…061 in [[v0.2-50-design-decisions]] (v0.2); ADR-062 on in [[v0.3-50-design-decisions]] (v0.3). Each link below jumps to its heading. The *Code* column is this vault's assessment against the `main` branch.
 
 | ADR | Decision | Code |
 |---|---|---|
-| 001 | [[50-design-decisions#ADR-001: Scene tree over pure ECS\|Scene tree over pure ECS]] | ✅ reflected (tree-first) |
+| 001 | [[50-design-decisions#ADR-001: Scene tree over pure ECS\|Scene tree over pure ECS]] | ✅ reflected (tree-first) · optional ECS crate dropped by ADR-063 |
 | 002 | [[50-design-decisions#ADR-002: RON for scene format\|RON for scene format]] | ✅ `.escene` is RON |
-| 003 | [[50-design-decisions#ADR-003: macroquad for v0.1, wgpu deferred\|macroquad for v0.1, wgpu deferred]] | ✅ macroquad backend |
+| 003 | [[50-design-decisions#ADR-003: macroquad for v0.1, wgpu deferred\|macroquad for v0.1, wgpu deferred]] | ✅ macroquad backend · wgpu dropped by ADR-062 |
 | 004 | [[50-design-decisions#ADR-004: Typed signals over string-keyed\|Typed signals over string-keyed]] | ✅ typed signals |
 | 005 | [[50-design-decisions#ADR-005: Rust-only, no scripting language\|Rust-only, no scripting language]] | ✅ |
 | 006 | [[50-design-decisions#ADR-006: Trait crates + impl crates\|Trait crates + impl crates]] | ✅ trait + impl crates |
@@ -69,5 +69,10 @@ ADR-001…049 live in [[50-design-decisions]] (v0.1); ADR-050 on in [[v0.2-50-de
 | 057 | [[v0.2-50-design-decisions#ADR-057: `AnimatedSprite`, `SpriteFrames` and stdlib `Tween`\|`AnimatedSprite`, `SpriteFrames` and stdlib `Tween`]] | ✅ V2.3 |
 | 058 | [[v0.2-50-design-decisions#ADR-058: Cross-platform storage and a shared web build\|Cross-platform storage and a shared web build]] | ✅ V2.4 |
 | 061 | [[v0.2-50-design-decisions#ADR-061: Editor chrome and editor-grade `ember-ui` widgets\|Editor chrome and editor-grade `ember-ui` widgets]] | ✅ V3.2b |
+| 062 | [[v0.3-50-design-decisions#ADR-062: macroquad is the only backend\|macroquad is the only backend]] | ✅ accepted 2026-12-04 (no code change; wgpu / kira off the roadmap) |
+| 063 | [[v0.3-50-design-decisions#ADR-063: The node tree is the only runtime model\|The node tree is the only runtime model]] | 🟡 accepted 2026-12-04; 16 games still one node (v0.3 T rounds) |
+| 064 | Transform hierarchy *(v0.3 A1, to write)* | ⬜ |
+| 065 | `ember-stdlib` dissolved *(v0.3 A2, to write)* | ⬜ |
+| 066 | One collision path *(v0.3 A3, to write)* | ⬜ |
 
-New ADRs: copy [[ADR Template]], into [[v0.2-50-design-decisions]].
+New ADRs: copy [[ADR Template]], into [[v0.3-50-design-decisions]] (v0.2's ADR-059 / 060 stay in [[v0.2-50-design-decisions]]).

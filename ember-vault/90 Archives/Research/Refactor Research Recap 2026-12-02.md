@@ -1,15 +1,24 @@
 ---
 title: "Refactor Research Recap 2026-12-02"
-tags: ["ember/research", "ember/proposal"]
+tags: ["ember/research", "ember/archive", "ember/rejected"]
 aliases: ["Research Recap", "Godot-inspired refactor brief"]
 generated: "2026-12-02"
+archived: "2026-12-04"
 ---
 
 # Refactor research recap (2026-12-02)
 
-> [!warning] Proposal, not a plan
+> [!failure] Rejected — archived 2026-12-04
+> The user dropped this brief's direction on 2026-12-04, when v0.3 was planned. **Don't build from it.**
+> - **wgpu and kira: no.** macroquad stays Ember's only backend — [[v0.3-50-design-decisions#ADR-062: macroquad is the only backend|ADR-062]].
+> - **NodeTree + ECS hybrid (and any mix with an event bus): no.** The node tree is Ember's one runtime model — [[v0.3-50-design-decisions#ADR-063: The node tree is the only runtime model|ADR-063]].
+> - Lua scripting and an egui editor were never adopted either: ADR-005 and ADR-034…036 still stand.
+>
+> The live plan is [[Next Phase Plan — Engine v0.3 Architecture]]. This note is kept as history only.
+
+> [!note] Original banner (2026-12-02)
 > This is an outside research brief, given by the user on 2026-12-02 and kept **as received** below (§ [[Refactor Research Recap 2026-12-02#The recap as received|The recap as received]]). It proposes a v0.3+ direction: wgpu rendering, kira audio, Lua scripting, an egui editor, and a NodeTree + ECS hybrid runtime.
-> **Nothing in it is adopted.** Several points contradict accepted ADRs, and some of its facts describe the code before v0.1. Read [[Refactor Research Recap 2026-12-02#Reconciliation with the vault|Reconciliation with the vault]] first. The current plan is still [[Next Phase Plan — Engine v0.2 & Game 18]], which lists wgpu, ECS and scripting as **out** of v0.2.
+> **Nothing in it is adopted.** Several points contradict accepted ADRs, and some of its facts describe the code before v0.1.
 
 ## Reconciliation with the vault
 

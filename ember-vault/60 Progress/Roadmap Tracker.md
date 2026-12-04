@@ -163,3 +163,18 @@ Rounds of [[Next Phase Plan — Engine v0.2 & Game 18]], in plan order.
 - [ ] G4 menu, stars, chapter 3
 - [ ] V4 ported games on the v0.2 APIs: `frame.rs`, text helpers, typed queries *(added 2026-12-02; can run in parallel)*
 - [ ] G5 web + tag `v0.2.0`
+
+## v0.3 — One clean architecture
+Rounds of [[Next Phase Plan — Engine v0.3 Architecture]]; A1 on start after `v0.2.0` is tagged.
+- [x] A0 architecture spec: [[v0.3-01-architecture]], ADR-062 (macroquad only) and ADR-063 (node tree only); wgpu / kira / ECS brief archived as rejected *(2026-12-04)*
+- [ ] A1 transform hierarchy *(ADR-064)*
+- [ ] A2 `ember-stdlib` dissolved into its layers *(ADR-065)*
+- [ ] A3 one collision path *(ADR-066)*
+- [ ] A4 games import `ember` only; crate maps refreshed
+- [ ] T1 Breakout as the reference tree
+- [ ] T2 Bullet Hell as a tree + frame-time proof
+- [ ] T3 snake, asteroids, air-hockey
+- [ ] T4 memory, simon, minesweeper, freecell
+- [ ] T5 taiji, pagoda, zhuo-ji
+- [ ] T6 accretion, jade-garden, scaling-law
+- [ ] T7 six-rule review, CHANGELOG, tag `v0.3.0`
