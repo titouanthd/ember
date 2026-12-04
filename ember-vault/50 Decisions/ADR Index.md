@@ -14,7 +14,7 @@ ADR-001…049 live in [[50-design-decisions]] (v0.1); ADR-050…061 in [[v0.2-50
 | 002 | [[50-design-decisions#ADR-002: RON for scene format\|RON for scene format]] | ✅ `.escene` is RON |
 | 003 | [[50-design-decisions#ADR-003: macroquad for v0.1, wgpu deferred\|macroquad for v0.1, wgpu deferred]] | ✅ macroquad backend · wgpu dropped by ADR-062 |
 | 004 | [[50-design-decisions#ADR-004: Typed signals over string-keyed\|Typed signals over string-keyed]] | ✅ typed signals |
-| 005 | [[50-design-decisions#ADR-005: Rust-only, no scripting language\|Rust-only, no scripting language]] | ✅ |
+| 005 | [[50-design-decisions#ADR-005: Rust-only, no scripting language\|Rust-only, no scripting language]] | ✅ · would be superseded by ADR-068 (Lua, proposed) |
 | 006 | [[50-design-decisions#ADR-006: Trait crates + impl crates\|Trait crates + impl crates]] | ✅ trait + impl crates |
 | 007 | [[50-design-decisions#ADR-007: slotmap for NodeId\|slotmap for NodeId]] | ✅ slotmap `NodeId` |
 | 008 | [[50-design-decisions#ADR-008: Fixed-step physics, variable-step process\|Fixed-step physics, variable-step process]] | ✅ `FIXED_DT` accumulator in runner |
@@ -72,7 +72,12 @@ ADR-001…049 live in [[50-design-decisions]] (v0.1); ADR-050…061 in [[v0.2-50
 | 062 | [[v0.3-50-design-decisions#ADR-062: macroquad is the only backend\|macroquad is the only backend]] | ✅ accepted 2026-12-04 (no code change; wgpu / kira off the roadmap) |
 | 063 | [[v0.3-50-design-decisions#ADR-063: The node tree is the only runtime model\|The node tree is the only runtime model]] | 🟡 accepted 2026-12-04; 16 games still one node (v0.3 T rounds) |
 | 064 | Transform hierarchy *(v0.3 A1, to write)* | ⬜ |
-| 065 | `ember-stdlib` dissolved *(v0.3 A2, to write)* | ⬜ |
+| 065 | `ember-stdlib` deleted in one go *(v0.3 A2, to write)* | ⬜ |
 | 066 | One collision path *(v0.3 A3, to write)* | ⬜ |
+| 067 | [[v0.3-50-design-decisions#ADR-067: A game is a project folder, run by `ember-player`\|A game is a project folder, run by `ember-player`]] | 📝 proposed (P1) |
+| 068 | [[v0.3-50-design-decisions#ADR-068: Lua scripts attached to nodes\|Lua scripts attached to nodes]] | 📝 proposed, gated by spike S0; would supersede ADR-005 |
+| 069 | [[v0.3-50-design-decisions#ADR-069: A built-in 2D node library\|A built-in 2D node library]] | 📝 proposed (N1–N3) |
+| 070 | Physics nodes and bodies *(v0.3 N2, to write)* | ⬜ |
+| 071 | Editor project workflow: start screen, New Game modal, project dock, export *(v0.3 E1, to write)* | ⬜ |
 
 New ADRs: copy [[ADR Template]], into [[v0.3-50-design-decisions]] (v0.2's ADR-059 / 060 stay in [[v0.2-50-design-decisions]]).

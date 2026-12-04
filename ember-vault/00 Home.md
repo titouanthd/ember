@@ -24,8 +24,8 @@ A 2D game engine in Rust (macroquad backend) built on top of **17 games**. **Thi
 - [[Archives]] — old handovers, evaluations, closed phase plans, pre-engine logs
 
 ## Engine v0.3 (planned 2026-12-04)
-- [[Next Phase Plan — Engine v0.3 Architecture]] — **next plan** (after `v0.2.0`): one clean architecture — macroquad only, the node tree only, `ember-stdlib` dissolved, every game a real tree
-- [[v0.3-01-architecture]] — the target architecture on one page · [[v0.3-50-design-decisions]] (ADR-062 macroquad only, ADR-063 node tree only) · [[v0.3 Spec Index]]
+- [[Next Phase Plan — Engine v0.3 Architecture]] — **next plan** (after `v0.2.0`): one clean architecture (macroquad only, node tree only, `ember-stdlib` deleted), a built-in node library, project folders + Lua scripts, and an editor that makes a whole 2D game (New Game modal → export)
+- [[v0.3-01-architecture]] — the target architecture on one page · [[v0.3-ember-editor]] (editor contracts) · [[v0.3-50-design-decisions]] (ADR-062 macroquad only, ADR-063 node tree only, ADR-067…069 proposed) · [[v0.3 Spec Index]]
 - The 2026-12-02 wgpu / kira / NodeTree + ECS brief is **rejected** and archived ([[Refactor Research Recap 2026-12-02]])
 
 ## Workflow

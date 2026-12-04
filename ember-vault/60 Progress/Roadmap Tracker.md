@@ -164,17 +164,32 @@ Rounds of [[Next Phase Plan — Engine v0.2 & Game 18]], in plan order.
 - [ ] V4 ported games on the v0.2 APIs: `frame.rs`, text helpers, typed queries *(added 2026-12-02; can run in parallel)*
 - [ ] G5 web + tag `v0.2.0`
 
-## v0.3 — One clean architecture
-Rounds of [[Next Phase Plan — Engine v0.3 Architecture]]; A1 on start after `v0.2.0` is tagged.
-- [x] A0 architecture spec: [[v0.3-01-architecture]], ADR-062 (macroquad only) and ADR-063 (node tree only); wgpu / kira / ECS brief archived as rejected *(2026-12-04)*
+## v0.3 — One clean architecture, games made in the editor
+Rounds of [[Next Phase Plan — Engine v0.3 Architecture]]; A1 on start after `v0.2.0` is tagged. T runs in parallel with E.
+- [x] A0 architecture spec: [[v0.3-01-architecture]], ADR-062 / 063; brief archived *(2026-12-04)*; projects, Lua, node library, [[v0.3-ember-editor]] added *(2026-12-05)*
 - [ ] A1 transform hierarchy *(ADR-064)*
-- [ ] A2 `ember-stdlib` dissolved into its layers *(ADR-065)*
+- [ ] A2 `ember-stdlib` deleted in one go *(ADR-065)*
 - [ ] A3 one collision path *(ADR-066)*
 - [ ] A4 games import `ember` only; crate maps refreshed
+- [ ] N1 core nodes: `Sprite`, `Shape2D`, `Label2D`, `Camera2D`, `Timer`, audio players *(ADR-069)*
+- [ ] N2 physics nodes: areas, bodies, collision shapes *(ADR-070)*
+- [ ] N3 `Particles2D`, `Tween`, paths, `ProgressBar`
+- [ ] P1 `game.eproject` + `ember-player` *(ADR-067)*
+- [ ] S0 Lua spike, native + web — gate *(ADR-068)*
+- [ ] S1 script nodes
+- [ ] S2 hot reload, errors, API reference
+- [ ] E1 start screen + **New Game modal** + templates *(ADR-071)*
+- [ ] E2 project dock
+- [ ] E3 move / rotate / scale, snap, multi-select
+- [ ] E4 groups, script row, Signals tab
+- [ ] E5 script tab
+- [ ] E6 Project Settings + input map editor
+- [ ] E7 Output panel + Export Desktop / Web
+- [ ] G1 Game 20 made A to Z in the editor, no Rust
 - [ ] T1 Breakout as the reference tree
 - [ ] T2 Bullet Hell as a tree + frame-time proof
 - [ ] T3 snake, asteroids, air-hockey
 - [ ] T4 memory, simon, minesweeper, freecell
 - [ ] T5 taiji, pagoda, zhuo-ji
 - [ ] T6 accretion, jade-garden, scaling-law
-- [ ] T7 six-rule review, CHANGELOG, tag `v0.3.0`
+- [ ] R1 every web build re-checked, CHANGELOG, tag `v0.3.0`

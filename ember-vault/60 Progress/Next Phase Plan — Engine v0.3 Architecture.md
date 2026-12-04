@@ -3,84 +3,166 @@ title: "Next Phase Plan — Engine v0.3 Architecture"
 aliases: ["v0.3 plan", "Engine v0.3 plan"]
 tags: ["ember/progress", "ember/plan", "ember/v0.3"]
 created: "2026-12-04"
-phase: "v0.3 (A0–A4 engine · T1–T7 games)"
-estimate: "≈ 19 sessions"
+updated: "2026-12-05"
+phase: "v0.3 (A architecture · N nodes · P/S projects & scripting · E editor · G proof game · T ported games · R release)"
+estimate: "≈ 44 sessions"
 status: "draft — A0 done; the rest starts after v0.2.0 is tagged"
 ---
 
-# Engine v0.3 — one clean architecture
+# Engine v0.3 — one clean architecture, and games made in the editor
 
 > [!summary] Goal
-> v0.2 made games *made* with Ember. v0.3 makes Ember **simple to explain**: one backend, one runtime model, four layers, one way for nodes to talk.
-> 1. **macroquad stays** the only backend — no wgpu, no kira ([[v0.3-50-design-decisions#ADR-062: macroquad is the only backend|ADR-062]]).
-> 2. **The node tree is the only runtime model** — no ECS, no hybrid, no event bus ([[v0.3-50-design-decisions#ADR-063: The node tree is the only runtime model|ADR-063]]).
-> 3. **Clean up the engine** so the picture in [[v0.3-01-architecture]] is true: transform hierarchy, `ember-stdlib` dissolved into its proper layers, one collision path.
-> 4. **Games follow the model:** the 16 games that are one big node become real trees.
+> 1. **One clean architecture.** macroquad is the only backend (ADR-062); the node tree is the only runtime model (ADR-063); `ember-stdlib` is gone; positions are hierarchical. → [[v0.3-01-architecture]]
+> 2. **A real node library** — `Sprite`, `Camera2D`, `Timer`, `Area2D`, `KinematicBody2D`, … — so a game is built from nodes, not written from scratch (ADR-069).
+> 3. **Projects and Lua.** A game is a project folder run by one `ember-player`; behaviour that isn't built in is a Lua script on a node (ADR-067, ADR-068).
+> 4. **The editor makes a whole game:** New Game modal, project dock, move tools, signals, script tab, project settings, export. → [[v0.3-ember-editor]]
+> 5. **The ported games follow the model:** the single-node games become real trees.
 >
-> **Proof:** every game imports `ember` only, has no node class over ~600 lines, and its root node only wires children; Bullet Hell holds its frame budget at peak bullets as a tree; `make pre-push` green.
->
-> Direction chosen by the user on 2026-12-04: keep macroquad, drop wgpu / kira and the NodeTree + ECS + event-driven mix ([[Refactor Research Recap 2026-12-02|research brief]] archived as rejected).
+> **Proof:** Game 20 is made **from A to Z in the editor** — New Game → scenes, nodes, Lua scripts → Export Web — with zero lines of Rust ([[v0.3-ember-editor#1. The A-to-Z walkthrough (the acceptance test)|the walkthrough]]); `make pre-push` green; tag `v0.3.0`.
 
-## Where we start (2026-12-04)
+Direction: 2026-12-04 — keep macroquad, drop wgpu / kira and the NodeTree + ECS + event-driven mix ([[Refactor Research Recap 2026-12-02|brief]] archived as rejected). 2026-12-05 — node tree only confirmed; editor improvements, a New Game modal, more built-in nodes and Lua scripting added.
+
+## Where we start (2026-12-05)
 
 | Area | State |
 |---|---|
-| v0.2 | Not closed: V3.3, V2.5, G3, G4, V4, G5 (tag `v0.2.0`) remain — [[Next Phase Plan — Engine v0.2 & Game 18]]. **v0.3 rounds after A0 start once `v0.2.0` is tagged.** |
+| v0.2 | Not closed: V3.3, V2.5, G3, G4, V4, G5 (tag `v0.2.0`) remain — [[Next Phase Plan — Engine v0.2 & Game 18]]. **v0.3 rounds after A0 start once `v0.2.0` is tagged.** V3.3 (instances) and V2.5 (persistent nodes) are prerequisites of E2 and the A-to-Z game. |
 | Crates | 12 crates, ~35k lines. Largest: `ember-scene` 8.5k, `ember-editor` 7.7k, `ember-ui` 5.3k, `ember-stdlib` 3.9k. ([[Crates MOC]] is stale — refreshed in A4.) |
-| Games | 19 crates. Real trees: **ember-wars** (6 node classes), **moon-gate** (6), **pong** (4). The other 16 are **one node** wrapping their pre-engine loop. |
-| Architecture debt | `ember-stdlib` at L1 uses servers (ADR-046) and duplicates scene types (`Transform`, `Sprite`, `Tween`, `Collider`); positions are absolute (no transform hierarchy); two collision paths (stdlib `Collider` in 4 games, `PhysicsServer` / `LinearPhysics` in 1); games import 3–6 engine crates each. |
+| Nodes | Built in: `AnimatedSprite`, `TileMap`, the `ember-ui` controls. Everything else is written per game; the editor's `Sprite` / `Player` are demo classes. |
+| Editor | Opens one `.escene` through a game's crate (ADR-039); outline, inspector, add node, tile brush, Play / Stop, menu bar and docks (ADR-061). No project concept, no new-game flow, no move handles, no signal UI, no scripts, no export. |
+| Games | 19 Rust crates. Real trees: ember-wars, moon-gate, pong. The other 16 are one node wrapping their pre-engine loop. |
+| Web | `scripts/build-web.sh` builds `wasm32-unknown-unknown` with macroquad's JS glue — this rules out C Lua (`mlua`) on the web as is (S0). |
 
 ## What v0.3 is — and is not
 
-**In:** the architecture spec, a transform hierarchy, `ember-stdlib` dissolved, one collision path, the facade as the only import, every game on a real tree, refreshed maps of the code.
+**In:** the architecture spec; transform hierarchy; `ember-stdlib` deleted; one collision path; facade-only imports; the node library; project folders and `ember-player`; Lua scripts on nodes; the editor workflow in [[v0.3-ember-editor]]; Game 20 made in the editor; the ported games as real trees; all web builds re-checked at the end.
 
-**Out (decided, not deferred):** wgpu, kira / cpal, `ember_ecs` or any ECS, a NodeTree↔ECS bridge, an event bus, Lua or any scripting (ADR-005), an egui editor (ADR-034…036, 061).
-**Out (not this version):** 3D, networking, gizmos / multi-select in the editor, a `Plugin` trait (ADR-014), Windows CI.
+**Out (decided):** wgpu, kira / cpal, any ECS or NodeTree↔ECS bridge, an event bus, an egui editor (ADR-034…036, 061).
+**Out (not this version):** 3D, networking, visual scripting, a script debugger, animation timeline, editor plugins, a `Plugin` trait (ADR-014), Windows CI, a full pass on ember-wars / moon-gate / pong (user: "later").
 
 ---
 
-## Milestones and rounds
+## Tracks and rounds
 
-One round per session ([[Token Budget]] §2.1). Engine rounds (A) first, so game rounds (T) restructure each game once, on the final APIs.
+One round per session ([[Token Budget]] §2.1). Each engine round has its ADR, headless tests on mocks, a `CHANGELOG.md` line and a spec delta in [[v0.3 Spec Index]].
 
-| # | Round | Kind | Sessions | ADR | Unblocks |
-|---|---|---|---:|---|---|
-| **A0** ✅ | Architecture spec: [[v0.3-01-architecture]], ADR-062 / 063, this plan, the brief archived | docs | 0.5 | 062, 063 | all |
-| **A1** | Transform hierarchy: local position / rotation / scale on 2D nodes, global derived; `Sprite`, `AnimatedSprite`, `TileMap`, UI and the editor adopt it; `.escene` positions read as local (all existing scenes are flat, so they load unchanged) | engine | 2 | 064 | A2, T* |
-| **A2** | Dissolve `ember-stdlib` (table in [[v0.3-01-architecture#4. Where `ember-stdlib` goes (A2, ADR-065 — proposed, settled in the round)\|§4]]): move each module, the `ember` prelude re-exports them, games switch imports, the crate is deleted; `xtask` layers updated | engine + games | 2 | 065 | A3, T* |
-| **A3** | One collision path: stdlib `Collider` shapes merge into `PhysicsServer` / `LinearPhysics` (or the reverse — settled by the ADR); the 4 users switch | engine | 1 | 066 | T2, T3 |
-| **A4** | Facade only: every game depends on `ember` alone; [[Crates MOC]], [[ember-stdlib]] note archived, crate notes refreshed; [[01-architecture]] marked superseded by the v0.3 note | engine + docs | 1 | — | T* |
-| **T1** | **Breakout** as the small reference tree: `Paddle`, `Ball`, `Brick` (group), `Hud`; `BrickBroken` / `BallLost` signals; `rules.rs` for scoring | game | 1 | — | T2–T7 |
-| **T2** | **Bullet Hell** as a tree with `BulletPool` (rule 5) + a frame-time test at peak bullets: the proof that ADR-063 needs no ECS | game | 1.5 | — | — |
-| **T3** | Arcade: **snake, asteroids, air-hockey** | games | 2 | — | — |
-| **T4** | Turn-based: **memory, simon, minesweeper, freecell** | games | 2 | — | — |
-| **T5** | Puzzle / board: **taiji, pagoda, zhuo-ji** | games | 2 | — | — |
-| **T6** | Larger: **accretion, jade-garden, scaling-law** | games | 2.5 | — | — |
-| **T7** | Close: review ember-wars / moon-gate / pong against the six rules, `CHANGELOG.md`, tag `v0.3.0` | release | 1 | — | — |
-| | **Total** | | **≈ 19** | | |
+### A — Architecture (≈ 7)
 
-T3–T6 are independent of each other (different `games/<slug>`), so they can run in parallel sessions once T1 sets the pattern. **bore-inc** is abandoned and stays one node (open question 1).
+| # | Round | Sessions | ADR | Needs |
+|---|---|---:|---|---|
+| **A0** ✅ | Architecture spec, ADR-062 / 063, the brief archived (2026-12-04); extended with projects, Lua, node library, editor delta (2026-12-05) | 1 | 062, 063, 067–069 (proposed) | — |
+| **A1** | Transform hierarchy: `Node2D` with local position / rotation / scale, global derived; `AnimatedSprite`, `TileMap`, UI and the editor adopt it; existing flat scenes load unchanged | 2 | 064 | — |
+| **A2** | Delete `ember-stdlib` **in one go**: move each module ([[v0.3-01-architecture#4. Where `ember-stdlib` goes (A2, ADR-065)\|§4]]), switch every game's imports, remove the crate, update `xtask`; no shim | 2 | 065 | A1 |
+| **A3** | One collision path (stdlib `Collider` vs `PhysicsServer` / `LinearPhysics`) — the base for N2 | 1 | 066 | A2 |
+| **A4** | Games import `ember` only; [[Crates MOC]] and crate notes refreshed; [[01-architecture]] marked superseded | 1 | — | A2 |
 
-## Round notes
+### N — Node library (≈ 5)
 
-- **A1 — transform hierarchy.** Today a child's `position` is absolute, so moving a parent doesn't move its children, and games carry offsets by hand. Godot's `Node2D` model: `position` / `rotation` / `scale` are local, `global_transform()` is derived and cached per frame. Tests: nested positions, reparent keeps global (or local — ADR picks), draw order unchanged, editor inspector edits local. Spec delta against [[21-ember-scene]] and [[30-escene-format]].
-- **A2 — `ember-stdlib` dissolved.** One commit per module moved, each with its tests; then one commit per game import switch; the crate removed last. Behaviour unchanged; `make pre-push` green after each step. ADR-046 is superseded.
-- **A3 — one collision path.** Decide which side survives from the games that use each (4 games on `Collider`, 1 on `LinearPhysics`); the other becomes an adapter or goes.
-- **T rounds — the recipe** (each game, one commit per step): (1) pull pure rules into `rules.rs` with tests; (2) split the big node into child nodes along what is *on screen* (rule 1); (3) replace parent-reaching and shared flags with signals up / calls down (rule 2); (4) many-small-things become pool nodes (rule 5); (5) the root keeps only wiring; (6) where the structure is static, move it into `scenes/main.escene` so `make edit` opens it. Behaviour and existing tests unchanged; the game is played by you before each push.
+| # | Round | Sessions | ADR | Needs |
+|---|---|---:|---|---|
+| **N1** | `Node`, `Sprite`, `Shape2D`, `Label2D`, `Camera2D` (follow, limits, shake), `Timer`, `AudioPlayer`, `MusicPlayer`; traits `CanvasItem` / `Node2D`; the editor's demo classes go | 2 | 069 | A1, A2 |
+| **N2** | `CollisionShape2D`, `Area2D`, `StaticBody2D`, `KinematicBody2D` (`move_and_slide`, `is_on_floor`), layers / masks, `body_entered` / `body_exited` | 2 | 070 | A3, N1 |
+| **N3** | `Particles2D` (pool), `Tween` node, `Path2D` / `PathFollow2D`, `ProgressBar` | 1 | — | N1 |
+
+### P / S — Projects and scripting (≈ 6.5)
+
+| # | Round | Sessions | ADR | Needs |
+|---|---|---:|---|---|
+| **P1** | `game.eproject`, project loading in `ember-assets`, `ember-player` (native + web), `ember::run_project`; Moon Gate gets a project file as the first user | 2 | 067 | A4 |
+| **S0** | **Spike, gate:** a Lua VM in `ember-script` driving one node, on native **and** the web build; benchmark ≥ 1,000 callbacks / frame. Candidates and criteria in ADR-068. **Ends with a go / no-go for you** if web fails | 1 | 068 | P1 |
+| **S1** | Script node: attach in `.escene`, lifecycle callbacks, `self` properties, `export` fields, signals up / calls down, `input` / `tree` / `audio` tables, sandbox, errors that don't crash | 2.5 | 068 | S0, N1 |
+| **S2** | Hot reload, Output-panel error reporting, the API reference generated into `v0.3-ember-script.md` | 1 | — | S1 |
+
+### E — Editor (≈ 11)
+
+Contracts in [[v0.3-ember-editor]]. ADR-071 (project workflow) is written in E1 and grows with each round.
+
+| # | Round | Sessions | Needs |
+|---|---|---:|---|
+| **E1** | **Start screen + New Game modal** + templates (Empty, Top-down, Platformer, Grid puzzle); recent games; editor opens a project folder | 1.5 | P1, N2 (templates use bodies), S1 (templates have scripts) |
+| **E2** | Project dock: file tree, new scene / script / folder, rename, delete, import, drag scene or texture into the preview | 1.5 | E1, v0.2 V3.3 |
+| **E3** | Move / rotate / scale handles, grid and snap, nudge, multi-select | 1.5 | A1 |
+| **E4** | Inspector groups + script row + script exports; Signals tab (connect to a script method) | 1.5 | S1 |
+| **E5** | Script tab: multi-line `TextEdit` widget, Lua colouring, find, errors inline; external editor + reload | 2 | S2 |
+| **E6** | Project Settings modal: general, window, **input map editor**, audio | 1.5 | P1 |
+| **E7** | Output panel, F6 play current scene, **Export Desktop / Web** with the prebuilt player, itch.io zip | 1.5 | P1, S2 |
+
+### G — Proof game (≈ 2)
+
+| # | Round | Sessions | Needs |
+|---|---|---:|---|
+| **G1** | **Game 20**, made only in the editor following the A-to-Z walkthrough (a small platformer, *Coin Run* as a working title); `tests/a_to_z.rs` automates what it can; exported to web and played by you. Every editor gap found is fixed or logged in the round | 2 | all E, N, S |
+
+### T — Ported games as real trees (≈ 11, parallel track)
+
+The recipe, per game, one commit per step: (1) pure rules into `rules.rs` with tests; (2) split the big node along what is on screen, using library nodes where they fit; (3) signals up / calls down instead of shared flags; (4) pools for many small things; (5) the root only wires; (6) static structure into `scenes/main.escene`. Behaviour and tests unchanged; you play the game before each push.
+
+| # | Games | Sessions | Needs |
+|---|---|---:|---|
+| **T1** | **Breakout** — the small reference tree | 1 | A4, N1 |
+| **T2** | **Bullet Hell** — `BulletPool` + frame-time test at peak bullets (the no-ECS proof) | 1.5 | T1 |
+| **T3** | snake, asteroids, air-hockey | 2 | T1 |
+| **T4** | memory, simon, minesweeper, freecell | 2 | T1 |
+| **T5** | taiji, pagoda, zhuo-ji | 2 | T1 |
+| **T6** | accretion, jade-garden, scaling-law | 2.5 | T1 |
+
+T3–T6 are independent (different `games/<slug>`) and can run in parallel sessions, alongside the E track. **Not in T:** bore-inc (stays one node), ember-wars / moon-gate / pong (already trees; their pass is later).
+
+### R — Release (≈ 1.5)
+
+| # | Round | Sessions |
+|---|---|---:|
+| **R1** | **Web builds of every game re-checked once, here** (user's call: at the end); ADR statuses flipped; [[v0.3-01-architecture]] flipped to *as built*; `CHANGELOG.md` 0.3.0; tag `v0.3.0` | 1.5 |
+
+**Total ≈ 44 sessions.**
+
+## Order
+
+```mermaid
+flowchart LR
+  A1 --> A2 --> A3 --> N2
+  A2 --> A4 --> P1 --> S0 --> S1 --> S2
+  A1 --> N1 --> N2 --> E1
+  N1 --> N3
+  P1 --> E1 --> E2
+  A1 --> E3
+  S1 --> E1
+  S1 --> E4
+  S2 --> E5
+  P1 --> E6
+  S2 --> E7
+  E2 & E3 & E4 & E5 & E6 & E7 & N3 --> G1 --> R1
+  A4 --> T1 --> T2 & T3 & T4 & T5 & T6 --> R1
+```
+
+Critical path: A1 → A2 → A4 → P1 → S0 → S1 → E1 → E2 → G1 → R1. **S0 is the main risk** (Lua on the web build); it comes early so a "no" changes the plan before the editor rounds depend on it.
 
 ## Definition of done (v0.3.0)
 
-- [[v0.3-01-architecture]] describes the code as built (status flipped from *target*); ADR-062…066 accepted.
-- No `ember-stdlib`, no ECS crate, no second backend in the workspace; `make layers` / `make macroquad` green.
-- Every game (except bore-inc) depends on `ember` only, follows the canonical layout, and passes the six-rule review in T7.
-- Bullet Hell's frame-time test passes at peak bullets.
-- `make pre-push` green; `CHANGELOG.md` has a 0.3.0 section; tag `v0.3.0`.
+- [[v0.3-01-architecture]] describes the code as built; ADR-062…071 accepted (or superseded with a reason).
+- No `ember-stdlib`, no ECS crate, no second backend; `make layers` / `make macroquad` green; the Lua VM used only by `ember-script`.
+- Every library node is in the inspector, `.escene`, Lua and the docs, with headless tests.
+- Game 20 made only in the editor, with no Rust, exported to web and on itch.io ([[itch.io Release Guide]]).
+- The T games depend on `ember` only and follow the canonical layout; Bullet Hell's frame-time test passes.
+- Every game's web build re-checked in R1; `make pre-push` green; tag `v0.3.0`.
+
+## Decisions log
+
+| Date | Question | Answer |
+|---|---|---|
+| 2026-12-04 | Backends | macroquad only — ADR-062 |
+| 2026-12-04 / 05 | Runtime model | node tree only — ADR-063 |
+| 2026-12-05 | bore-inc | stays one node |
+| 2026-12-05 | ember-wars / moon-gate / pong full pass | later (not v0.3) |
+| 2026-12-05 | web builds during T rounds | once at the end (R1) |
+| 2026-12-05 | `ember-stdlib` removal | deleted in one go, no shim |
+| 2026-12-05 | editor-made games | yes: projects, node library, New Game modal; Lua proposed (ADR-068) |
 
 ## Open questions
 
-1. **bore-inc**: leave it as one node (abandoned jam game), restructure it in T6, or remove it from the workspace?
-2. **ember-wars, moon-gate, pong**: already trees — only review them in T7, or give each a full pass?
-3. **Web builds in T rounds**: re-check each game's web build after its restructure (adds ~0.1 session per game), or once in T7?
-4. **A2's deprecation**: delete `ember-stdlib` in one go (no outside users), or keep a re-export shim for one version?
+1. **Lua on the web.** If S0 finds no Lua VM that runs in Ember's web build: Lua native-only (web export for Rust games only), or a different embeddable language that runs everywhere? *Asked at the end of S0.*
+2. **Track T timing.** T1–T6 are ≈ 11 sessions of restructuring with no new feature. Keep them in v0.3 (parallel with E), or move them to v0.4 so v0.3 ships the editor sooner?
+3. **Game 20's genre.** The walkthrough assumes a small platformer; a top-down or a grid puzzle would test different nodes.
+4. **Templates.** Four (Empty, Top-down, Platformer, Grid puzzle) or start with Empty + one?
 
 Live checklist: [[Roadmap Tracker]] · decisions: [[v0.3-50-design-decisions]] · spec: [[v0.3 Spec Index]] · how we work: [[Token Budget]], [[Commit & Push]].
