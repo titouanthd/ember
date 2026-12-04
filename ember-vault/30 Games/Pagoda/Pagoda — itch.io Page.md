@@ -18,7 +18,7 @@ All build output, git-ignored, regenerable from `games/pagoda/`:
 
 | File | Use | Regenerate |
 |---|---|---|
-| `dist/pagoda-web.zip` (~850 KB) | HTML5 build, `index.html` at the zip root | `./tools/build-web.sh`, then `cd dist/web && zip -r ../pagoda-web.zip index.html pagoda.wasm mq_js_bundle.js assets` |
+| `dist/pagoda-web.zip` (~950 KB) | HTML5 build, `index.html` at the zip root | `./tools/build-web.sh`, then `cd dist/web && zip -r -X ../pagoda-web.zip index.html pagoda.wasm mq_js_bundle.js ember_storage.js` |
 | `dist/itch-media/cover-630x500.png` | Cover image (browse grid) | `./tools/itch-media/build-media.sh` |
 | `dist/itch-media/cover-1260x1000.png` | Same cover @2×, upload this one if itch accepts it | same |
 | `dist/itch-media/banner-960x400.png` | Page header banner | same |
@@ -54,7 +54,7 @@ Sources committed under `games/pagoda/tools/itch-media/`:
 | Viewport | leave blank; macroquad letterboxes the 800×600 canvas |
 | Mobile friendly | ✅, orientation **Landscape** (portrait works, with a rotate hint) |
 | Frame options | ✅ Fullscreen button |
-| Genre | Arcade |
+| Genre | Rhythm (itch.io has no Arcade genre; `arcade` is the first tag) |
 | Tags (max 10) | `arcade`, `one-button`, `casual`, `stacking`, `high-score`, `minimalist`, `chinese`, `touch`, `short`, `score-attack` |
 | App store links | none |
 | Custom noun | leave empty |
