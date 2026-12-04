@@ -9,8 +9,12 @@ created: "2026-11-26"
 
 How the store-page media for an Ember game is produced, reverse-engineered
 from the [[Jade Garden]] v0.1.0 release (commits `bd46c5a` and `7777cde`,
-Oct 2026), and the checklist to reuse it. [[Pagoda]] is the second game to
-follow it — see [[Pagoda — itch.io Page]].
+Oct 2026), and the checklist to reuse it. [[Pagoda]] and [[Scaling Law]]
+followed it ([[Pagoda — itch.io Page]], [[Scaling Law — itch.io Page]]).
+
+This note is about the **media**. For the whole release (build, zip,
+screenshots, page copy, the itch.io form, theme, testing), follow
+[[itch.io Release Guide]].
 
 ## 1. What Jade Garden shipped
 
@@ -83,8 +87,8 @@ for Latin, `'Songti SC','STSong','PingFang SC',serif` for CJK).
    `cover.svg` (630×500) + `banner.svg` (960×400) from the game's palette.
 2. Make sure `/dist/` is in the game's `.gitignore`.
 3. `./tools/itch-media/build-media.sh` → check `dist/itch-media/*.png`.
-4. Capture 3–5 screenshots (menu, mid-run, a juicy moment, game over).
-5. `./tools/build-web.sh`, zip `dist/web/` contents.
+4. Capture 5–7 screenshots from the web build with a script (live bot or staged saves: [[itch.io Release Guide#4. Screenshots]]).
+5. `./tools/build-web.sh`, zip `dist/web/` contents (four files since V2.4: see [[itch.io Release Guide#2. Web bundle and zip]]).
 6. Write the page copy in a vault note `<Game> — itch.io Page` (the docs
    guard forbids `.md` outside the vault).
 7. Create the itch project, upload, set embed options, attach media, publish.

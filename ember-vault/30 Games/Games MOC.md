@@ -28,5 +28,6 @@ generated: "2026-11-22"
 | 16 | [[Accretion]] | Native + WASM | ⬜ needs ADR-044 |
 | 17 | [[Ember Wars]] | Native | ⬜ needs ADR-044 · **acceptance test** (migrates last) |
 | 18 | [[Moon Gate]] | Native (web planned) | — new for v0.2: G1 ✅ rules + solver (2026-11-27), G2 ✅ on nodes, 3 levels, editable (2026-12-02); see [[Next Phase Plan — Engine v0.2 & Game 18]] |
+| 19 | [[Scaling Law]] | Native + WASM | — new for v0.2: the release game (`534e1a7`); itch.io page ready, see [[Scaling Law — itch.io Page]] |
 
 Rows are in the original migration order from [[41-migration-guide#3. Migration order|41-migration-guide §3]]; the order for the remaining games and the ADRs they need are in [[Next Phase Plan — Migration Close & Editor v2]]. **10 / 17** on the engine (pong counted as partly).

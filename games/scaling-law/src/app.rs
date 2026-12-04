@@ -572,6 +572,10 @@ impl App {
         };
         let t = self.event_t;
         let ui = &mut self.ui;
+        // `play` blocked this frame's click so the HUD under the card
+        // ignores it; nothing has used it, and the card itself must get it,
+        // or a choice can only be picked with the 1–3 keys (never by touch).
+        ui.consumed = false;
         let fade = (t / 0.3).min(1.0);
         ui.rect(
             rect(0.0, 0.0, 1280.0, 800.0),
@@ -923,4 +927,47 @@ pub fn effect_chips(game: &Game, fx: &Effects, end: Option<&str>) -> Vec<(String
     }
     let _ = Shop::ALL;
     chips
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ui::draw::DESIGN;
+
+    /// A run whose story card is the final choice, already on screen.
+    fn at_final_card() -> App {
+        let game = Game {
+            generation: 15,
+            time: 60.0,
+            pending: Some("final".into()),
+            era_shown: crate::sim::content::ERAS.len() - 1,
+            ..Game::default()
+        };
+        let mut app = App::new(Some(game), Meta::default());
+        app.screen = Screen::Game;
+        app
+    }
+
+    #[test]
+    fn a_click_picks_a_story_choice() {
+        let mut app = at_final_card();
+        let view = View::fit(DESIGN);
+        // Long enough for the card to type its whole text out.
+        app.update(&Input::default(), &view, 30.0);
+        assert!(app.game.pending.is_some());
+        // Click down the middle of the card; one of the choices is there.
+        for y in (300..800).step_by(10) {
+            let click = Input {
+                mouse_pos: Vec2::new(640.0, y as f32),
+                mouse_left_pressed: true,
+                ..Input::default()
+            };
+            app.update(&click, &view, 0.016);
+            if app.game.ending.is_some() {
+                break;
+            }
+        }
+        assert!(app.game.ending.is_some(), "no click reached a choice");
+        assert_eq!(app.screen, Screen::Ending);
+    }
 }
