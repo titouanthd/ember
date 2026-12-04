@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240">
+  <!-- itch.io profile banner for ember-workspace.itch.io.
+       Night register shared by Pagoda and Jade Garden: ink sky, moon,
+       shan-shui ridges, a jade stone, a small lacquer tower, rising embers.
+       Render (960×240, add force-device-scale-factor=2 for 1920×480):
+         "Google Chrome" headless hide-scrollbars window-size=960,240
+         screenshot=target/itch-profile/profile-banner.png file://<this svg>
+       (pass each option with a leading double dash) -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#06070E"/>
+      <stop offset="60%" stop-color="#0B0712"/>
+      <stop offset="100%" stop-color="#140C14"/>
+    </linearGradient>
+    <radialGradient id="moonHalo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#F2E8CC" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#F2E8CC" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emberGlow" cx="0.5" cy="1" r="0.8">
+      <stop offset="0%" stop-color="#DB3D2B" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#DB3D2B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#C89A3E"/>
+      <stop offset="50%" stop-color="#F4D680"/>
+      <stop offset="100%" stop-color="#8A6538"/>
+    </linearGradient>
+    <linearGradient id="jade" x1="0.3" y1="0" x2="0.7" y2="1">
+      <stop offset="0%" stop-color="#D4FBE4"/>
+      <stop offset="30%" stop-color="#8FE8B0"/>
+      <stop offset="70%" stop-color="#3A9A70"/>
+      <stop offset="100%" stop-color="#0D2E1F"/>
+    </linearGradient>
+    <radialGradient id="jadeHalo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#8FE8B0" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#8FE8B0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="960" height="240" fill="url(#sky)"/>
+  <rect y="120" width="960" height="120" fill="url(#emberGlow)"/>
+
+  <!-- stars -->
+  <g fill="#F2E8CC">
+    <circle cx="40" cy="30" r="1" opacity="0.6"/><circle cx="120" cy="18" r="0.8" opacity="0.5"/>
+    <circle cx="230" cy="44" r="1" opacity="0.4"/><circle cx="380" cy="22" r="1.2" opacity="0.6"/>
+    <circle cx="455" cy="60" r="0.8" opacity="0.4"/><circle cx="520" cy="16" r="1" opacity="0.5"/>
+    <circle cx="610" cy="38" r="0.9" opacity="0.6"/><circle cx="690" cy="14" r="1.1" opacity="0.5"/>
+    <circle cx="905" cy="26" r="1" opacity="0.6"/><circle cx="940" cy="80" r="0.8" opacity="0.4"/>
+    <circle cx="300" cy="90" r="0.7" opacity="0.3"/><circle cx="560" cy="96" r="0.7" opacity="0.3"/>
+  </g>
+
+  <!-- moon -->
+  <circle cx="820" cy="70" r="70" fill="url(#moonHalo)"/>
+  <circle cx="820" cy="70" r="34" fill="#F2E8CC"/>
+  <g stroke="#D9CBA4" stroke-width="3" opacity="0.7">
+    <line x1="790" y1="64" x2="850" y2="64"/><line x1="794" y1="78" x2="846" y2="78"/>
+  </g>
+
+  <!-- far and near ridges -->
+  <path d="M0 196 L60 170 L120 186 L200 150 L270 182 L340 164 L420 190 L520 158 L600 184 L680 150 L760 176 L840 156 L960 182 L960 240 L0 240 Z" fill="#161D28"/>
+  <path d="M0 220 L90 200 L170 214 L260 196 L360 218 L470 204 L560 222 L650 198 L740 216 L850 202 L960 214 L960 240 L0 240 Z" fill="#0A0A10"/>
+
+  <!-- jade stone (Jade Garden) -->
+  <circle cx="596" cy="158" r="44" fill="url(#jadeHalo)"/>
+  <polygon points="596,128 622,143 622,173 596,188 570,173 570,143" fill="url(#jade)" stroke="#D4FBE4" stroke-opacity="0.6" stroke-width="1.2"/>
+  <polygon points="596,136 614,146 596,156 578,146" fill="#FFFFFF" opacity="0.18"/>
+
+  <!-- lacquer tower (Pagoda) -->
+  <g stroke="#0B0712" stroke-opacity="0.5" stroke-width="1">
+    <rect x="676" y="206" width="104" height="14" fill="#5BC0A8"/>
+    <rect x="680" y="192" width="100" height="14" fill="#4DB5B5"/>
+    <rect x="682" y="178" width="96" height="14" fill="#4A9FC4"/>
+    <rect x="684" y="164" width="92" height="14" fill="#5A79C2"/>
+    <rect x="688" y="150" width="86" height="14" fill="#7E62B0"/>
+    <rect x="690" y="136" width="84" height="14" fill="#C0443A"/>
+    <rect x="690" y="122" width="84" height="14" fill="#E07A35" stroke="#FFD140" stroke-opacity="0.9" stroke-width="1.5"/>
+  </g>
+  <g fill="#0B0712" opacity="0.35">
+    <rect x="725" y="211" width="4" height="4" transform="rotate(45 727 213)"/>
+    <rect x="728" y="141" width="4" height="4" transform="rotate(45 730 143)"/>
+    <rect x="728" y="127" width="4" height="4" transform="rotate(45 730 129)"/>
+  </g>
+  <rect x="786" y="134" width="14" height="10" fill="#C0443A" transform="rotate(24 793 139)"/>
+
+  <!-- rising embers -->
+  <g fill="#FFB347">
+    <circle cx="470" cy="196" r="2" opacity="0.9"/><circle cx="488" cy="170" r="1.5" opacity="0.7"/>
+    <circle cx="462" cy="146" r="1.2" opacity="0.5"/><circle cx="500" cy="124" r="1" opacity="0.35"/>
+    <circle cx="640" cy="120" r="1.4" opacity="0.6"/><circle cx="652" cy="96" r="1" opacity="0.4"/>
+    <circle cx="880" cy="190" r="1.8" opacity="0.8"/><circle cx="896" cy="160" r="1.2" opacity="0.5"/>
+    <circle cx="420" cy="214" r="1.5" opacity="0.7"/>
+  </g>
+  <circle cx="470" cy="196" r="6" fill="#DB3D2B" opacity="0.25"/>
+
+  <!-- title -->
+  <text x="48" y="112" font-family="'Playfair Display','Didot','Bodoni 72',Georgia,serif" font-size="54" font-weight="700" letter-spacing="6" fill="#F2E8CC">EMBER</text>
+  <text x="50" y="146" font-family="'Playfair Display','Didot','Bodoni 72',Georgia,serif" font-size="22" letter-spacing="11" fill="url(#gold)">WORKSPACE</text>
+  <line x1="50" y1="164" x2="300" y2="164" stroke="#C89A3E" stroke-width="1"/>
+  <rect x="304" y="161" width="6" height="6" fill="#F4D680" transform="rotate(45 307 164)"/>
+  <text x="50" y="192" font-family="'Playfair Display','Didot',Georgia,serif" font-style="italic" font-size="16" fill="#CFC4A8">Small, quiet games, hand-made in Rust</text>
+
+  <!-- seal -->
+  <g transform="translate(330 76) rotate(6)">
+    <rect x="-20" y="-20" width="40" height="40" rx="3" fill="#C9372A"/>
+    <rect x="-16" y="-16" width="32" height="32" rx="2" fill="none" stroke="#F7D9C4" stroke-width="1.2" opacity="0.8"/>
+    <text x="0" y="9" text-anchor="middle" font-family="'Songti SC','STSong','PingFang SC',serif" font-size="24" fill="#F7E6D5">火</text>
+  </g>
+</svg>
