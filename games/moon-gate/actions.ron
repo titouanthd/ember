@@ -8,6 +8,7 @@
         (name: "undo", keys: [Z, U, Backspace]),
         (name: "restart", keys: [R]),
         (name: "next", keys: [Enter, Space]),
-        (name: "quit", keys: [Escape]),
+        (name: "back", keys: [Escape]),
+        (name: "mute", keys: [M]),
     ],
 )

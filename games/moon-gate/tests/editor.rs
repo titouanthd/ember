@@ -206,12 +206,13 @@ mod window {
         for call in e.rendering().calls() {
             match call {
                 RecordedCall::SetCamera(cam) => inside = *cam == preview,
-                RecordedCall::DrawRect { rect, .. } if inside => cells.push(*rect),
+                // The board's atlas (painted in code, round G3).
+                RecordedCall::DrawSprite { dst, .. } if inside => cells.push(*dst),
                 RecordedCall::DrawEllipse { .. } if inside => ellipses += 1,
                 _ => {}
             }
         }
-        // Board 1-02 is 8x7 cells at (48, 112).
+        // Board 1-02 is 8x7 cells at (48, 112), one atlas sprite each.
         assert!(
             cells.contains(&Rect::new(48.0, 112.0, 48.0, 48.0)),
             "{cells:?}"
@@ -315,6 +316,63 @@ mod play {
             app(&e).doc.to_scene().unwrap().to_ron(),
             LEVEL_FILES[0].text
         );
+    }
+
+    /// Round G3: every level, opened as `make edit` does, plays to a win
+    /// in par with F5; the (muted) game asked for its sounds, Enter goes
+    /// to the level after it, and Stop leaves the file byte-identical.
+    #[test]
+    fn every_level_plays_to_a_win_with_f5() {
+        for (i, file) in LEVEL_FILES.iter().enumerate() {
+            let (mut e, path) = editor(&format!("play-all-{i}"), i);
+            press(&mut e, Key::F5);
+            assert!(app(&e).is_playing(), "{}: {}", file.id, app(&e).status);
+            assert_eq!(played(&e).id(), file.id, "found by its title");
+            let moves = moon_gate::solve(played(&e).game.as_ref().unwrap().level()).unwrap();
+            for dir in moves {
+                assert!(press(&mut e, key(dir)), "{}", file.id);
+            }
+            // Let the last slide and the gate finish.
+            for _ in 0..90 {
+                step(&mut e, &[]);
+            }
+            let c = played(&e);
+            let game = c.game.as_ref().unwrap();
+            assert!(
+                game.is_won() && game.within_par(c.par as usize),
+                "{}",
+                file.id
+            );
+            let plays = app(&e)
+                .play_session()
+                .unwrap()
+                .audio()
+                .calls()
+                .iter()
+                .filter(|c| matches!(c, ember_servers::RecordedAudioCall::Play { .. }))
+                .count();
+            assert!(plays >= 3, "{}: step, gate and win at least", file.id);
+            assert!(press(&mut e, Key::Enter));
+            match LEVEL_FILES.get(i + 1) {
+                Some(next) => assert_eq!(played(&e).id(), next.id, "{}", file.id),
+                None => {
+                    // After the last level, the level select (G4).
+                    let tree = app(&e).play_session().unwrap().tree();
+                    let root = tree.root().unwrap();
+                    assert!(tree.get_as::<moon_gate::menu::LevelSelect>(root).is_some());
+                }
+            }
+            press(&mut e, Key::F5);
+            assert!(!app(&e).is_playing());
+            assert!(!app(&e).doc.is_dirty(), "{}", file.id);
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), file.text);
+            assert_eq!(
+                app(&e).doc.to_scene().unwrap().to_ron(),
+                file.text,
+                "{}",
+                file.id
+            );
+        }
     }
 
     #[test]

@@ -158,9 +158,9 @@ Rounds of [[Next Phase Plan — Engine v0.2 & Game 18]], in plan order.
 - [x] V3.3 scene picker + instances *(2026-12-05, ADR-060: Scenes dock tab to open / place, dirty switch prompts, `Document::open_with` + `AssetServer`, resave keeps `instance:` with overrides only, instance contents locked, `AddInstance`, `SceneSet` for embedded pieces; Moon Gate's levels on instances; 19 new tests)*
 - [x] V2.3 `AnimatedSprite`, `SpriteFrames`, `Tween` *(ADR-057; Jade Garden's `animation.rs` moved to `ember_stdlib::tween`)*
 - [x] V2.4 web platform: `ember_stdlib::storage` + shared `scripts/build-web.sh` *(ADR-058, 2026-12-02: accretion / jade-garden / bore-inc save through it)*
-- [ ] G3 chapters 1–2 in the editor
-- [ ] V2.5 persistent nodes across a scene change *(ADR-059; added 2026-12-02 as V2.4, renumbered when V2.4 / ADR-058 went to web storage; needed by G4)*
-- [ ] G4 menu, stars, chapter 3
+- [x] G3 chapters 1–2 in the editor *(2026-12-05: 17 levels, 8 + 9, made through the editor's `Document` by `examples/import_level.rs`, each won in par with F5; procedural ink-wash art (open question 2), `AnimatedSprite` spirit and flames, `Tween` motions that never block input, synthesized sounds; 26 new tests)*
+- [x] V2.5 persistent nodes across a scene change *(ADR-059, 2026-12-05: `make_persistent` from code, `ctx.persistent::<T>(name)`, run before the scene; no `.escene` flag; 9 tests + 1 editor Play test; needed by G4)*
+- [x] G4 menu, stars, chapter 3 *(2026-12-05: title and level select built in code, a persistent `Progress` node (ADR-059) saving bests, stars, open levels and mute through `ember_stdlib::storage`; chapter 3 Pond, 8 ink-pool levels, 25 in all; 13 new tests)*
 - [ ] V4 ported games on the v0.2 APIs: `frame.rs`, text helpers, typed queries *(added 2026-12-02; can run in parallel)*
 - [ ] G5 web + tag `v0.2.0`
 

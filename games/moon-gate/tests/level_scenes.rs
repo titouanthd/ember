@@ -1,6 +1,6 @@
-//! The level scenes (round G2): each `.escene` reads back into the G1
+//! The level scenes (rounds G2, G3): each `.escene` reads back into a
 //! board, is solvable in exactly its `par` export, and its pieces are
-//! the templates in `scenes/pieces/`.
+//! the templates in `scenes/pieces/`. Chapters 1 to 3 are complete (G4).
 
 use ember::prelude::*;
 use moon_gate::levels::LEVELS;
@@ -28,9 +28,101 @@ fn normalized(text: &str) -> String {
         .join("\n")
 }
 
+/// Levels per chapter: 8 in the Courtyard, 9 in the Garden (G3), 8 in
+/// the Pond (G4): the plan's 25.
+const CHAPTERS: [(u32, usize); 3] = [(1, 8), (2, 9), (3, 8)];
+
+fn chapter(id: &str) -> u32 {
+    id.split('-').next().unwrap().parse().unwrap()
+}
+
+#[test]
+fn the_three_chapters_are_complete() {
+    for (ch, count) in CHAPTERS {
+        let ids: Vec<&str> = LEVEL_FILES
+            .iter()
+            .map(|f| f.id)
+            .filter(|id| chapter(id) == ch)
+            .collect();
+        let expected: Vec<String> = (1..=count).map(|n| format!("{ch}-{n:02}")).collect();
+        assert_eq!(ids, expected, "chapter {ch}");
+    }
+    assert_eq!(LEVEL_FILES.len(), 25);
+}
+
+#[test]
+fn titles_are_unique_and_name_their_level() {
+    let mut seen = std::collections::HashSet::new();
+    for (i, file) in LEVEL_FILES.iter().enumerate() {
+        let (tree, root) = tree_of(file.text);
+        let c = tree.get_as::<Courtyard>(root).unwrap();
+        assert!(!c.title.is_empty(), "{}", file.id);
+        assert!(
+            seen.insert(c.title.clone()),
+            "{}: title used twice",
+            file.id
+        );
+        assert_eq!(scene::level_index(&c.title), Some(i), "{}", file.id);
+    }
+    assert_eq!(scene::level_index("No Such Level"), None);
+}
+
+/// Chapter 1 has no stones; in chapter 2 every level needs its stones,
+/// in chapter 3 its ink pools: without them it has no solution in par.
+/// Pools come in chapter 3 only, bridges in none yet.
+#[test]
+fn each_chapter_uses_its_pieces() {
+    for file in LEVEL_FILES {
+        let (tree, root) = tree_of(file.text);
+        let (text, _) = level_text(&tree, root).unwrap();
+        let level = Level::parse(&text).unwrap();
+        let par = tree.get_as::<Courtyard>(root).unwrap().par as usize;
+        assert!(
+            !text.contains(['=', 'x']),
+            "{}: bridges come in a later chapter",
+            file.id
+        );
+        let has_pools = text.contains(|c: char| c.is_ascii_digit());
+        assert_eq!(has_pools, chapter(file.id) == 3, "{}: pools", file.id);
+        match chapter(file.id) {
+            1 => assert!(level.stones().is_empty(), "{}", file.id),
+            3 => {
+                let dry = text.replace(|c: char| c.is_ascii_digit(), ".");
+                if let Some(moves) = solve(&Level::parse(&dry).unwrap()) {
+                    assert!(moves.len() > par, "{} is solvable without pools", file.id);
+                }
+            }
+            _ => {
+                assert!(!level.stones().is_empty(), "{}", file.id);
+                let bare = Level::parse(&text.replace('o', ".")).unwrap();
+                if let Some(moves) = solve(&bare) {
+                    assert!(moves.len() > par, "{} is solvable without stones", file.id);
+                }
+            }
+        }
+    }
+}
+
+/// Par grows through a chapter (never drops by more than one).
+#[test]
+fn par_climbs_through_each_chapter() {
+    let pars: Vec<(u32, i32)> = LEVEL_FILES
+        .iter()
+        .map(|f| {
+            let (tree, root) = tree_of(f.text);
+            (chapter(f.id), tree.get_as::<Courtyard>(root).unwrap().par)
+        })
+        .collect();
+    for pair in pars.windows(2) {
+        let [(c1, p1), (c2, p2)] = [pair[0], pair[1]];
+        if c1 == c2 {
+            assert!(p2 >= p1 - 1, "{pars:?}");
+        }
+    }
+}
+
 #[test]
 fn every_level_is_solvable_in_its_par() {
-    assert_eq!(LEVEL_FILES.len(), 3);
     for file in LEVEL_FILES {
         let (tree, root) = tree_of(file.text);
         let par = tree.get_as::<Courtyard>(root).unwrap().par;
@@ -72,10 +164,17 @@ fn the_files_on_disk_are_the_ones_built_in() {
     }
 }
 
+/// The levels drafted in G1 that shipped keep their board, name and
+/// par (1-01, 1-02, 2-01, 2-02, 3-01, 3-02; the others were made in G3
+/// and G4).
 #[test]
 fn the_scenes_are_the_g1_draft_boards() {
+    let mut shipped = 0;
     for file in LEVEL_FILES {
-        let draft = LEVELS.iter().find(|l| l.id == file.id).unwrap();
+        let Some(draft) = LEVELS.iter().find(|l| l.id == file.id) else {
+            continue;
+        };
+        shipped += 1;
         let (tree, root) = tree_of(file.text);
         let (text, _) = level_text(&tree, root).unwrap();
         assert_eq!(text, normalized(draft.text), "{}", file.id);
@@ -83,6 +182,7 @@ fn the_scenes_are_the_g1_draft_boards() {
         assert_eq!(courtyard.title, draft.name);
         assert_eq!(courtyard.par as usize, draft.par);
     }
+    assert_eq!(shipped, 6);
 }
 
 #[test]
