@@ -14,7 +14,7 @@ fn tree_of(text: &str) -> (NodeTree, NodeId) {
     let mut tree = NodeTree::new();
     let root = PackedScene::from_ron(text)
         .unwrap()
-        .instantiate(&scene::classes(), &mut tree)
+        .instantiate_with(&scene::classes(), scene::pieces(), &mut tree)
         .unwrap();
     tree.set_root(root);
     (tree, root)
@@ -123,32 +123,48 @@ fn piece_templates_instantiate_their_class() {
     }
 }
 
-/// A level that places its pieces with `instance:` (what V3.3 will
-/// write) reads back into the same board as the class form.
+/// The levels place their pieces as `instance:` entries (V3.3,
+/// ADR-060). Each reads the same board through the pieces built into the
+/// game ([`scene::pieces`]), through the files on disk (an
+/// `AssetServer` on `scenes/`, as the editor opens them), and in the old
+/// class-node form.
 #[test]
-fn instanced_pieces_read_the_same_as_class_nodes() {
-    let file = &LEVEL_FILES[2];
-    let instanced = file
-        .text
-        .replace("class: \"Spirit\"", "instance: \"pieces/spirit.escene\"")
-        .replace("class: \"Lantern\"", "instance: \"pieces/lantern.escene\"")
-        .replace("class: \"Gate\"", "instance: \"pieces/gate.escene\"")
-        .replace("class: \"Stone\"", "instance: \"pieces/stone.escene\"");
-    assert_ne!(instanced, file.text);
+fn every_level_places_its_pieces_as_instances() {
     let assets =
         ember_assets::AssetServer::new(Path::new(env!("CARGO_MANIFEST_DIR")).join("scenes"))
             .unwrap();
-    let mut tree = NodeTree::new();
-    let root = PackedScene::from_ron(&instanced)
-        .unwrap()
-        .instantiate_with(&scene::classes(), &assets, &mut tree)
-        .unwrap();
-    tree.set_root(root);
-    let (class_form, root2) = tree_of(file.text);
-    assert_eq!(
-        level_text(&tree, root).unwrap().0,
-        level_text(&class_form, root2).unwrap().0
-    );
+    for file in LEVEL_FILES {
+        assert!(file.text.contains("instance: \"pieces/"), "{}", file.id);
+        for (class, _, _) in PIECE_FILES {
+            assert!(
+                !file.text.contains(&format!("class: \"{class}\"")),
+                "{}: {class} is an instance",
+                file.id
+            );
+        }
+        let (embedded, root) = tree_of(file.text);
+        let mut tree = NodeTree::new();
+        let from_disk = PackedScene::from_ron(file.text)
+            .unwrap()
+            .instantiate_with(&scene::classes(), &assets, &mut tree)
+            .unwrap();
+        tree.set_root(from_disk);
+        let class_form = PIECE_FILES
+            .iter()
+            .fold(file.text.to_string(), |t, (class, path, _)| {
+                let inst = format!("instance: \"{}\"", path.trim_start_matches("scenes/"));
+                t.replace(&inst, &format!("class: \"{class}\""))
+            });
+        let (classes, root2) = tree_of(&class_form);
+        let board = level_text(&embedded, root).unwrap().0;
+        assert_eq!(
+            board,
+            level_text(&tree, from_disk).unwrap().0,
+            "{}",
+            file.id
+        );
+        assert_eq!(board, level_text(&classes, root2).unwrap().0, "{}", file.id);
+    }
 }
 
 #[test]

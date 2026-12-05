@@ -31,48 +31,48 @@
         ),
         (
             name: "Gate",
-            class: "Gate",
             parent: ".",
+            instance: "pieces/gate.escene",
             properties: {
                 "position": Vec2(192.0, 112.0),
             },
         ),
         (
             name: "Stone1",
-            class: "Stone",
             parent: ".",
+            instance: "pieces/stone.escene",
             properties: {
                 "position": Vec2(288.0, 160.0),
             },
         ),
         (
             name: "Stone2",
-            class: "Stone",
             parent: ".",
+            instance: "pieces/stone.escene",
             properties: {
                 "position": Vec2(96.0, 304.0),
             },
         ),
         (
             name: "Lantern1",
-            class: "Lantern",
             parent: ".",
+            instance: "pieces/lantern.escene",
             properties: {
                 "position": Vec2(288.0, 304.0),
             },
         ),
         (
             name: "Spirit",
-            class: "Spirit",
             parent: ".",
+            instance: "pieces/spirit.escene",
             properties: {
                 "position": Vec2(96.0, 352.0),
             },
         ),
         (
             name: "Lantern2",
-            class: "Lantern",
             parent: ".",
+            instance: "pieces/lantern.escene",
             properties: {
                 "position": Vec2(240.0, 352.0),
             },

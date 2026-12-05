@@ -9,9 +9,10 @@
 //! └─ Gate
 //! ```
 //!
-//! The pieces are plain class nodes for now; `scenes/pieces/*.escene` are
-//! their templates, placed as `instance:` once the editor can keep them
-//! (round V3.3). A level file is read back into the ASCII [`Level`] of
+//! The pieces are `instance:` entries of `scenes/pieces/*.escene` (round
+//! V3.3, ADR-060), resolved from the copies built into the binary
+//! ([`pieces`]), so the game needs no file system. A level file is read
+//! back into the ASCII [`Level`] of
 //! round G1 ([`read_level`]), so the rules, the solver and the par check
 //! are the same code for both.
 //!
@@ -25,7 +26,7 @@ use crate::rules::{Dir, Game};
 use ember::prelude::*;
 use ember_core::ClassDB;
 use ember_input::ActionMap;
-use ember_scene::{ClassDbNodes, PackedScene, SceneError, TileMap, TileSet};
+use ember_scene::{ClassDbNodes, PackedScene, SceneError, SceneSet, TileMap, TileSet};
 use std::collections::HashSet;
 use std::fmt;
 use std::sync::{Arc, OnceLock};
@@ -604,6 +605,20 @@ pub fn action_map() -> ActionMap {
     ActionMap::from_ron(ACTIONS).expect("actions.ron is valid")
 }
 
+/// The piece scenes by the path a level's `instance:` names them
+/// (`pieces/lantern.escene`, relative to `scenes/`), parsed once.
+pub fn pieces() -> &'static SceneSet {
+    static SET: OnceLock<SceneSet> = OnceLock::new();
+    SET.get_or_init(|| {
+        PIECE_FILES
+            .iter()
+            .try_fold(SceneSet::new(), |set, &(_, path, text)| {
+                set.with(path.trim_start_matches("scenes/"), text)
+            })
+            .expect("the piece scenes are valid")
+    })
+}
+
 /// Level `index` of [`LEVEL_FILES`], parsed.
 pub fn level_scene(index: usize) -> Result<PackedScene, SceneError> {
     let file = LEVEL_FILES
@@ -618,7 +633,7 @@ pub fn build_level(
     tree: &mut NodeTree,
     classes: &ClassDB,
 ) -> Result<NodeId, SceneError> {
-    let root = level_scene(index)?.instantiate(classes, tree)?;
+    let root = level_scene(index)?.instantiate_with(classes, pieces(), tree)?;
     if let Some(c) = tree.get_as_mut::<Courtyard>(root) {
         c.index = index;
     }
