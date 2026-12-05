@@ -21,8 +21,11 @@
 //! the gate is passed, `next` changes the scene to the next level
 //! (ADR-054).
 
+use crate::anim::{Cue, Motion};
+use crate::art::{self, Kit};
 use crate::level::{Cell, Level, ParseError};
 use crate::rules::{Dir, Game};
+use crate::sound::SoundBank;
 use ember::prelude::*;
 use ember_core::ClassDB;
 use ember_input::ActionMap;
@@ -62,7 +65,21 @@ macro_rules! level_file {
 pub const LEVEL_FILES: &[LevelFile] = &[
     level_file!("1-01"),
     level_file!("1-02"),
+    level_file!("1-03"),
+    level_file!("1-04"),
+    level_file!("1-05"),
+    level_file!("1-06"),
+    level_file!("1-07"),
+    level_file!("1-08"),
     level_file!("2-01"),
+    level_file!("2-02"),
+    level_file!("2-03"),
+    level_file!("2-04"),
+    level_file!("2-05"),
+    level_file!("2-06"),
+    level_file!("2-07"),
+    level_file!("2-08"),
+    level_file!("2-09"),
 ];
 
 /// The piece templates: class name, path from the crate root, text.
@@ -94,13 +111,14 @@ pub const PIECE_FILES: &[(&str, &str, &str)] = &[
     ),
 ];
 
-const INK: Color = Color::new(0.08, 0.07, 0.11, 1.0);
-const PAPER: Color = Color::new(0.93, 0.9, 0.82, 1.0);
-const GLOW: Color = Color::new(1.0, 0.72, 0.3, 1.0);
-const EMBER: Color = Color::new(0.45, 0.16, 0.12, 1.0);
-const MOON: Color = Color::new(0.95, 0.93, 0.8, 1.0);
-
 // --- Pieces -----------------------------------------------------------
+//
+// Each piece exports only `position` (its cell's top-left; `pair` for a
+// pool). The rest is view state the `Courtyard` sets: the rules' state
+// at once (`lit`, `open`), and while a move animates, where the piece
+// is drawn (`offset` from its cell, `scale`, `dark`, `flare`,
+// `opening`). At rest every offset is zero, so a piece edited in the
+// editor draws where its `position` says.
 
 macro_rules! piece {
     ($(#[$doc:meta])* $ty:ident, $class:literal { $($(#[$fdoc:meta])* $field:ident : $fty:ty = $default:expr),* $(,)? }) => {
@@ -129,7 +147,8 @@ macro_rules! piece {
         }
 
         impl $ty {
-            fn center(&self) -> Vec2 {
+            /// The centre of the piece's cell.
+            pub fn center(&self) -> Vec2 {
                 self.position + Vec2::splat(self.size / 2.0)
             }
         }
@@ -138,19 +157,43 @@ macro_rules! piece {
 
 piece!(
     /// The paper-lantern spirit the player slides.
-    Spirit, "Spirit" {}
+    Spirit, "Spirit" {
+        /// Drawn this far from its cell while a move animates.
+        offset: Vec2 = Vec2::ZERO,
+        /// Drawn size factor (pools, the gate).
+        scale: f32 = 1.0,
+        /// The idle animation (frames painted in code, `art::Kit`).
+        sprite: Option<AnimatedSprite> = None,
+    }
 );
 piece!(
     /// Lights when the spirit is next to it.
-    Lantern, "Lantern" { lit: bool = false }
+    Lantern, "Lantern" {
+        /// Lit in the rules' state.
+        lit: bool = false,
+        /// Lit by the move animating, but the spirit has not reached it.
+        dark: bool = false,
+        /// The light-up flash, 1 fading to 0.
+        flare: f32 = 0.0,
+        /// The flame's flicker.
+        sprite: Option<AnimatedSprite> = None,
+    }
 );
 piece!(
     /// The moon gate: open once every lantern is lit.
-    Gate, "Gate" { open: bool = false }
+    Gate, "Gate" {
+        /// Open in the rules' state.
+        open: bool = false,
+        /// How open it is drawn, 0–1 (tweened as it opens).
+        opening: f32 = 0.0,
+    }
 );
 piece!(
     /// Pushed one cell by a slide into it.
-    Stone, "Stone" {}
+    Stone, "Stone" {
+        /// Drawn this far from its cell while it is pushed.
+        offset: Vec2 = Vec2::ZERO,
+    }
 );
 
 /// An ink pool; the two pools with the same `pair` are twins.
@@ -179,72 +222,84 @@ impl Default for Pool {
 }
 
 impl Node for Spirit {
+    fn process(&mut self, dt: f32, _ctx: &mut NodeContext) {
+        if let Some(s) = &mut self.sprite {
+            s.advance(dt);
+        }
+    }
+
     fn draw(&self, ctx: &mut DrawContext) {
-        let c = self.center();
-        let r = ctx.render();
-        r.draw_circle(c, self.size * 0.34, Color::new(1.0, 0.8, 0.45, 0.25));
-        r.draw_circle(c, self.size * 0.24, PAPER);
-        r.draw_circle(c, self.size * 0.1, GLOW);
+        let c = self.center() + self.offset;
+        let size = self.size * self.scale;
+        if self.scale <= 0.0 {
+            return;
+        }
+        art::shadow(ctx.render(), c, size);
+        art::halo(ctx.render(), c, size * 0.8, self.scale);
+        if !art::draw_sprite(ctx, self.sprite.as_ref(), c, size) {
+            art::spirit_fallback(ctx.render(), c, size);
+        }
     }
 }
 
 impl Node for Lantern {
+    fn process(&mut self, dt: f32, _ctx: &mut NodeContext) {
+        if let Some(s) = &mut self.sprite {
+            s.advance(dt);
+        }
+    }
+
     fn draw(&self, ctx: &mut DrawContext) {
         let c = self.center();
-        let radii = Vec2::new(self.size * 0.26, self.size * 0.32);
-        let r = ctx.render();
-        if self.lit {
-            r.draw_circle(c, self.size * 0.48, Color::new(1.0, 0.7, 0.3, 0.3));
-            r.draw_ellipse(c, radii, 0.0, Color::new(0.9, 0.3, 0.15, 1.0));
-            r.draw_circle(c, self.size * 0.12, GLOW);
-        } else {
-            r.draw_ellipse(c, radii, 0.0, EMBER);
+        let shown = self.lit && !self.dark;
+        let glow = if shown { 1.0 } else { 0.0 };
+        art::lantern(ctx.render(), c, self.size, glow);
+        if shown {
+            let flame = c + Vec2::new(0.0, self.size * 0.04);
+            if !art::draw_sprite(ctx, self.sprite.as_ref(), flame, self.size * 0.3) {
+                ctx.render().draw_circle(c, self.size * 0.1, art::GLOW);
+            }
         }
-        r.draw_line(
-            c - Vec2::new(0.0, radii.y + 4.0),
-            c - Vec2::new(0.0, radii.y),
-            3.0,
-            INK,
-        );
+        if self.flare > 0.0 {
+            let k = 1.0 - self.flare;
+            ctx.render().draw_circle_outline(
+                c,
+                self.size * (0.3 + 0.5 * k),
+                2.0,
+                art::alpha(art::GLOW, self.flare),
+            );
+        }
     }
 }
 
 impl Node for Gate {
     fn draw(&self, ctx: &mut DrawContext) {
         let rect = Rect::new(self.position.x, self.position.y, self.size, self.size);
-        let c = self.center();
-        let r = ctx.render();
-        r.draw_rect(rect, INK);
-        let fill = if self.open {
-            MOON
-        } else {
-            Color::new(0.2, 0.2, 0.28, 1.0)
-        };
-        r.draw_circle(c, self.size * 0.4, fill);
-        r.draw_circle_outline(c, self.size * 0.4, 3.0, MOON);
+        art::gate(ctx.render(), rect, self.opening);
     }
 }
 
 impl Node for Stone {
     fn draw(&self, ctx: &mut DrawContext) {
-        let c = self.center();
-        let r = ctx.render();
-        r.draw_circle(c, self.size * 0.38, Color::new(0.38, 0.38, 0.4, 1.0));
-        r.draw_circle(
-            c - Vec2::splat(self.size * 0.08),
-            self.size * 0.16,
-            Color::new(0.52, 0.52, 0.55, 1.0),
-        );
+        let seed = (self.position.x as u32).wrapping_mul(31) ^ self.position.y as u32;
+        art::stone(ctx.render(), self.center() + self.offset, self.size, seed);
     }
 }
 
 impl Node for Pool {
     fn draw(&self, ctx: &mut DrawContext) {
         let c = self.position + Vec2::splat(self.size / 2.0);
-        let r = ctx.render();
-        r.draw_ellipse(c, Vec2::new(self.size * 0.42, self.size * 0.32), 0.0, INK);
+        let time = ctx.time() as f32 + self.pair as f32;
+        art::pool(ctx.render(), c, self.size, time);
         let label = self.pair.to_string();
-        ember_stdlib::text::centered(r, &label, c.x, c.y + 6.0, 18.0, PAPER);
+        ember_stdlib::text::centered(
+            ctx.render(),
+            &label,
+            c.x + self.size * 0.3,
+            c.y + self.size * 0.42,
+            13.0,
+            art::alpha(art::PAPER, 0.8),
+        );
     }
 }
 
@@ -387,6 +442,10 @@ pub fn read_level(tree: &NodeTree, root: NodeId) -> Result<(Level, Layout), Boar
 // --- Courtyard (root) ----------------------------------------------------
 
 /// A level's root: its title and par, and the game being played on it.
+///
+/// Each frame it reads the actions. A move plays at once in the rules
+/// and starts a [`Motion`] the pieces follow; a new move, undo or restart
+/// first finishes the running motion, so input never waits.
 #[derive(Node)]
 #[class_name = "Courtyard"]
 pub struct Courtyard {
@@ -396,12 +455,20 @@ pub struct Courtyard {
     /// The fewest moves that win; checked against the solver by the tests.
     #[export]
     pub par: i32,
-    /// Index in [`LEVEL_FILES`], set when the level is built.
-    pub index: usize,
+    /// Index in [`LEVEL_FILES`]: set when the game builds the level, else
+    /// found by title in `ready` (a level opened in the editor).
+    pub index: Option<usize>,
     pub game: Option<Game>,
     pub layout: Layout,
     /// Why the scene is not playable, shown instead of the board.
     pub error: Option<String>,
+    /// Textures, frames and sounds; made in the first level's `ready` and
+    /// handed on to the next.
+    pub kit: Option<Arc<Kit>>,
+    /// The move being animated, if any.
+    pub motion: Option<Motion>,
+    /// The board's rectangle, for the backdrop's mount.
+    pub board_rect: Option<Rect>,
 }
 
 impl Default for Courtyard {
@@ -410,10 +477,13 @@ impl Default for Courtyard {
             name: "Courtyard".into(),
             title: String::new(),
             par: 0,
-            index: 0,
+            index: None,
             game: None,
             layout: Layout::default(),
             error: None,
+            kit: None,
+            motion: None,
+            board_rect: None,
         }
     }
 }
@@ -421,14 +491,21 @@ impl Default for Courtyard {
 impl Courtyard {
     /// This level's id (`"1-02"`).
     pub fn id(&self) -> &'static str {
-        LEVEL_FILES.get(self.index).map_or("?", |l| l.id)
+        self.index
+            .and_then(|i| LEVEL_FILES.get(i))
+            .map_or("?", |l| l.id)
     }
 
     fn par(&self) -> usize {
         usize::try_from(self.par).unwrap_or(0)
     }
 
-    /// Move every piece node to the state of the game.
+    /// Is a move still animating?
+    pub fn is_animating(&self) -> bool {
+        self.motion.is_some()
+    }
+
+    /// Put every piece node at the rules' state, at rest.
     fn sync(&self, tree: &mut NodeTree) {
         let Some(game) = &self.game else { return };
         let (level, state) = (game.level(), game.state());
@@ -447,6 +524,7 @@ impl Courtyard {
         let spirit_at = at(state.spirit);
         let stones: Vec<Vec2> = state.stones.iter().map(|&c| at(c)).collect();
         let open = state.gate_open(level);
+        let kit = self.kit.as_deref();
         if let Some(s) = self
             .layout
             .spirit
@@ -454,33 +532,134 @@ impl Courtyard {
         {
             s.position = spirit_at;
             s.size = size;
+            s.offset = Vec2::ZERO;
+            s.scale = if state.won { 0.0 } else { 1.0 };
+            if let (None, Some(kit)) = (&s.sprite, kit) {
+                s.sprite = Some(Kit::sprite(&kit.spirit, "idle", 0));
+            }
         }
         for &(cell, id) in &self.layout.lanterns {
-            let lit = level
-                .lanterns()
-                .iter()
-                .position(|&c| c == cell)
-                .is_some_and(|i| state.is_lit(i));
+            let lit = level.lantern_index(cell).is_some_and(|i| state.is_lit(i));
             if let Some(l) = tree.get_as_mut::<Lantern>(id) {
                 l.lit = lit;
+                l.dark = false;
+                l.flare = 0.0;
                 l.size = size;
+                if let (None, Some(kit)) = (&l.sprite, kit) {
+                    // Each flame starts on its own frame, so they do not
+                    // flicker in step.
+                    let frame = (cell.0 * 3 + cell.1 * 5) % art::FLAME_FRAMES as usize;
+                    l.sprite = Some(Kit::sprite(&kit.flame, "flicker", frame));
+                }
             }
         }
         for (&id, &pos) in self.layout.stones.iter().zip(&stones) {
             if let Some(s) = tree.get_as_mut::<Stone>(id) {
                 s.position = pos;
                 s.size = size;
+                s.offset = Vec2::ZERO;
             }
         }
         for &id in &self.layout.gates {
             if let Some(g) = tree.get_as_mut::<Gate>(id) {
                 g.open = open;
+                g.opening = if open { 1.0 } else { 0.0 };
                 g.size = size;
             }
         }
         for &id in &self.layout.pools {
             if let Some(p) = tree.get_as_mut::<Pool>(id) {
                 p.size = size;
+            }
+        }
+    }
+
+    /// Draw the pieces where the running motion has them.
+    fn animate(&self, tree: &mut NodeTree) {
+        let (Some(m), Some(game)) = (&self.motion, &self.game) else {
+            return;
+        };
+        let level = game.level();
+        if let Some(s) = self
+            .layout
+            .spirit
+            .and_then(|id| tree.get_as_mut::<Spirit>(id))
+        {
+            s.offset = m.spirit() - s.position;
+            s.scale = m.spirit_scale();
+        }
+        for &(cell, id) in &self.layout.lanterns {
+            let Some(i) = level.lantern_index(cell) else {
+                continue;
+            };
+            if let Some(l) = tree.get_as_mut::<Lantern>(id) {
+                l.dark = m.is_dark(i);
+                l.flare = m.flare(i);
+            }
+        }
+        for &id in &self.layout.stones {
+            if let Some(s) = tree.get_as_mut::<Stone>(id) {
+                let cell = self.cell_of(s.position);
+                s.offset = cell
+                    .and_then(|c| m.stone(c))
+                    .map_or(Vec2::ZERO, |at| at - s.position);
+            }
+        }
+        if let Some(opening) = m.gate() {
+            for &id in &self.layout.gates {
+                if let Some(g) = tree.get_as_mut::<Gate>(id) {
+                    g.opening = opening;
+                }
+            }
+        }
+        if let Some(board) = self
+            .layout
+            .board
+            .and_then(|id| tree.get_as_mut::<TileMap>(id))
+        {
+            for (i, &cell) in level.bridges().iter().enumerate() {
+                if m.is_whole(i) {
+                    board.set_cell(cell.0, cell.1, Some('='));
+                } else if game.state().is_torn(i) {
+                    board.set_cell(cell.0, cell.1, Some('x'));
+                }
+            }
+        }
+    }
+
+    /// The board cell whose top-left is `position`.
+    fn cell_of(&self, position: Vec2) -> Option<Cell> {
+        let rect = self.board_rect?;
+        let game = self.game.as_ref()?;
+        let size = rect.w / game.level().width() as f32;
+        let at = (position - Vec2::new(rect.x, rect.y)) / size;
+        Some((at.x.round() as usize, at.y.round() as usize))
+    }
+
+    /// The top-left of `cell` (needs the board rectangle).
+    fn world(&self, cell: Cell) -> Vec2 {
+        match (self.board_rect, &self.game) {
+            (Some(rect), Some(game)) => {
+                let size = rect.w / game.level().width() as f32;
+                Vec2::new(rect.x, rect.y) + Vec2::new(cell.0 as f32, cell.1 as f32) * size
+            }
+            _ => Vec2::ZERO,
+        }
+    }
+
+    /// Finish the running motion now, playing the milestones it skipped.
+    fn settle(&mut self, ctx: &mut NodeContext) {
+        if let Some(mut m) = self.motion.take() {
+            let cues = m.finish();
+            self.play(ctx, &cues);
+        }
+        self.sync(ctx.tree());
+    }
+
+    fn play(&self, ctx: &mut NodeContext, cues: &[Cue]) {
+        if let Some(kit) = &self.kit {
+            for &cue in cues {
+                kit.sounds.play(ctx.audio(), cue);
             }
         }
     }
@@ -502,6 +681,14 @@ impl Courtyard {
 impl Node for Courtyard {
     fn ready(&mut self, ctx: &mut NodeContext) {
         let me = ctx.current_id();
+        if self.kit.is_none() {
+            // Textures on the renderer, then sounds on the audio server.
+            let sounds = SoundBank::load(ctx.audio());
+            self.kit = Some(Arc::new(Kit::new(&tile_set(), ctx.render(), sounds)));
+        }
+        if self.index.is_none() {
+            self.index = level_index(&self.title);
+        }
         let tree = ctx.tree();
         if let Some(board) = tree
             .children(me)
@@ -510,7 +697,9 @@ impl Node for Courtyard {
             .find(|&id| tree.get_as::<TileMap>(id).is_some())
             && let Some(map) = tree.get_as_mut::<TileMap>(board)
         {
-            map.set_tile_set(tile_set());
+            let set = self.kit.as_ref().map_or_else(tile_set, |k| k.tiles.clone());
+            map.set_tile_set(set);
+            self.board_rect = Some(map.bounds());
         }
         match read_level(tree, me) {
             Ok((level, layout)) => {
@@ -523,7 +712,7 @@ impl Node for Courtyard {
         }
     }
 
-    fn process(&mut self, _dt: f32, ctx: &mut NodeContext) {
+    fn process(&mut self, dt: f32, ctx: &mut NodeContext) {
         let input = ctx.input();
         if input.action_pressed("quit") {
             ctx.quit();
@@ -543,38 +732,76 @@ impl Node for Courtyard {
             input.action_pressed("restart"),
             input.action_pressed("next"),
         );
-        let Some(game) = self.game.as_mut() else {
+        let Some(game) = self.game.as_ref() else {
             return;
         };
         if game.is_won() && next {
-            let index = (self.index + 1) % LEVEL_FILES.len();
-            ctx.change_scene_with(move |tree, lib| build_level(index, tree, lib.classes()?));
+            let index = (self.index.unwrap_or(0) + 1) % LEVEL_FILES.len();
+            let kit = self.kit.clone();
+            ctx.change_scene_with(move |tree, lib| {
+                build_level_with(index, tree, lib.classes()?, kit)
+            });
             return;
         }
-        let changed = if let Some(dir) = dir {
-            game.play(dir).is_ok()
+
+        // Input first: a new move finishes the one still animating.
+        if dir.is_some() || undo || restart {
+            self.settle(ctx);
+        }
+        let Some(game) = self.game.as_mut() else {
+            return;
+        };
+        if let Some(dir) = dir {
+            let start = game.state().spirit;
+            if let Ok(events) = game.play(dir) {
+                self.sync(ctx.tree());
+                let motion = Motion::new(start, &events, |c| self.world(c));
+                self.motion = Some(motion);
+            }
         } else if undo {
-            game.undo()
+            if game.undo() {
+                self.sync(ctx.tree());
+            }
         } else if restart {
             game.restart();
-            true
-        } else {
-            false
-        };
-        if changed {
             self.sync(ctx.tree());
         }
+
+        // Then the animation: this frame's cues, the pieces, the end.
+        let Some(mut m) = self.motion.take() else {
+            return;
+        };
+        let cues = m.tick(dt);
+        self.play(ctx, &cues);
+        if m.is_done() {
+            self.sync(ctx.tree());
+        } else {
+            self.motion = Some(m);
+            self.animate(ctx.tree());
+        }
+    }
+
+    fn draw(&self, ctx: &mut DrawContext) {
+        let time = ctx.time() as f32;
+        art::draw_backdrop(ctx.render(), CANVAS, self.board_rect, time);
     }
 
     fn draw_after_children(&self, ctx: &mut DrawContext) {
         let cx = CANVAS.x / 2.0;
         let r = ctx.render();
         let title = format!("{} · {}", self.id(), self.title);
-        ember_stdlib::text::centered(r, &title, cx, 40.0, 28.0, PAPER);
+        ember_stdlib::text::centered_shadowed(r, &title, cx, 40.0, 28.0, art::PAPER, 2.0);
         let line = self.error.clone().unwrap_or_else(|| self.status());
-        ember_stdlib::text::centered(r, &line, cx, 72.0, 20.0, GLOW);
+        ember_stdlib::text::centered(r, &line, cx, 72.0, 20.0, art::GLOW);
         let hint = "arrows / swipe: slide · Z: undo · R: restart";
-        ember_stdlib::text::centered(r, hint, cx, CANVAS.y - 16.0, 16.0, MOON);
+        ember_stdlib::text::centered(
+            r,
+            hint,
+            cx,
+            CANVAS.y - 14.0,
+            16.0,
+            art::alpha(art::MOON, 0.8),
+        );
     }
 }
 
@@ -633,11 +860,43 @@ pub fn build_level(
     tree: &mut NodeTree,
     classes: &ClassDB,
 ) -> Result<NodeId, SceneError> {
+    build_level_with(index, tree, classes, None)
+}
+
+/// [`build_level`] with the art and sounds of the level before, so they
+/// are made once per game.
+pub fn build_level_with(
+    index: usize,
+    tree: &mut NodeTree,
+    classes: &ClassDB,
+    kit: Option<Arc<Kit>>,
+) -> Result<NodeId, SceneError> {
     let root = level_scene(index)?.instantiate_with(classes, pieces(), tree)?;
     if let Some(c) = tree.get_as_mut::<Courtyard>(root) {
-        c.index = index;
+        c.index = Some(index);
+        c.kit = kit;
     }
     Ok(root)
+}
+
+/// The index in [`LEVEL_FILES`] of the level titled `title` (a level
+/// opened in the editor does not know its index).
+pub fn level_index(title: &str) -> Option<usize> {
+    static TITLES: OnceLock<Vec<String>> = OnceLock::new();
+    let titles = TITLES.get_or_init(|| {
+        let classes = classes();
+        (0..LEVEL_FILES.len())
+            .map(|i| {
+                let mut tree = NodeTree::new();
+                build_level(i, &mut tree, &classes)
+                    .ok()
+                    .and_then(|root| tree.get_as::<Courtyard>(root))
+                    .map(|c| c.title.clone())
+                    .unwrap_or_default()
+            })
+            .collect()
+    });
+    titles.iter().position(|t| !title.is_empty() && t == title)
 }
 
 /// The tree of level `index`, ready for a [`SceneLoop`].
