@@ -68,6 +68,7 @@ ADR-001…049 live in [[50-design-decisions]] (v0.1); ADR-050…061 in [[v0.2-50
 | 056 | [[v0.2-50-design-decisions#ADR-056: Editor Play / Stop\|Editor Play / Stop]] | ✅ V3.2 |
 | 057 | [[v0.2-50-design-decisions#ADR-057: `AnimatedSprite`, `SpriteFrames` and stdlib `Tween`\|`AnimatedSprite`, `SpriteFrames` and stdlib `Tween`]] | ✅ V2.3 |
 | 058 | [[v0.2-50-design-decisions#ADR-058: Cross-platform storage and a shared web build\|Cross-platform storage and a shared web build]] | ✅ V2.4 |
+| 059 | [[v0.2-50-design-decisions#ADR-059: Persistent nodes across a scene change\|Persistent nodes across a scene change]] | ✅ V2.5 |
 | 061 | [[v0.2-50-design-decisions#ADR-061: Editor chrome and editor-grade `ember-ui` widgets\|Editor chrome and editor-grade `ember-ui` widgets]] | ✅ V3.2b |
 | 062 | [[v0.3-50-design-decisions#ADR-062: macroquad is the only backend\|macroquad is the only backend]] | ✅ accepted 2026-12-04 (no code change; wgpu / kira off the roadmap) |
 | 063 | [[v0.3-50-design-decisions#ADR-063: The node tree is the only runtime model\|The node tree is the only runtime model]] | 🟡 accepted 2026-12-04; 16 games still one node (v0.3 T rounds) |

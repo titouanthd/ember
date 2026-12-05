@@ -159,7 +159,7 @@ Rounds of [[Next Phase Plan — Engine v0.2 & Game 18]], in plan order.
 - [x] V2.3 `AnimatedSprite`, `SpriteFrames`, `Tween` *(ADR-057; Jade Garden's `animation.rs` moved to `ember_stdlib::tween`)*
 - [x] V2.4 web platform: `ember_stdlib::storage` + shared `scripts/build-web.sh` *(ADR-058, 2026-12-02: accretion / jade-garden / bore-inc save through it)*
 - [ ] G3 chapters 1–2 in the editor
-- [ ] V2.5 persistent nodes across a scene change *(ADR-059; added 2026-12-02 as V2.4, renumbered when V2.4 / ADR-058 went to web storage; needed by G4)*
+- [x] V2.5 persistent nodes across a scene change *(ADR-059, 2026-12-05: `make_persistent` from code, `ctx.persistent::<T>(name)`, run before the scene; no `.escene` flag; 9 tests + 1 editor Play test; needed by G4)*
 - [ ] G4 menu, stars, chapter 3
 - [ ] V4 ported games on the v0.2 APIs: `frame.rs`, text helpers, typed queries *(added 2026-12-02; can run in parallel)*
 - [ ] G5 web + tag `v0.2.0`
