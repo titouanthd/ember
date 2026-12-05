@@ -5,7 +5,7 @@ created: "2026-11-27"
 ---
 # Moon Gate — Design
 
-> Status (2026-12-02, round G2): the rules, undo and the solver (G1) run on the engine's nodes; 3 levels are `.escene` files that the editor opens. First draft: [[Next Phase Plan — Engine v0.2 & Game 18#Game 18 — first design draft|v0.2 plan]].
+> Status (2026-12-05, round G3): chapters 1 and 2 are complete, 17 `.escene` levels made through the editor, each won in par with F5. Procedural ink-wash art, animation and sounds, all made in code. The menu, stars and chapter 3 come in G4. First draft: [[Next Phase Plan — Engine v0.2 & Game 18#Game 18 — first design draft|v0.2 plan]].
 
 ## Pitch
 
@@ -47,12 +47,39 @@ Every move returns its events in order (`Step`, `Teleport`, `Push`, `Lit`, `Tore
 
 | Chapter | New piece | Char | Draft levels (G1) |
 |---|---|---|---|
-| 1 — Courtyard | wall, lantern, gate | `#` `L` `G` | 1-01 First Light (par 3), 1-02 Two Lanterns (5) |
-| 2 — Garden | stone | `o` | 2-01 Heavy Stone (8), 2-02 Rock Garden (8) |
+| 1 — Courtyard | wall, lantern, gate | `#` `L` `G` | 1-01 First Light (par 3), 1-02 Two Lanterns (5) — shipped |
+| 2 — Garden | stone | `o` | 2-01 Heavy Stone (8), 2-02 Rock Garden (8) — shipped |
 | 3 — Pond | ink pool | `1`–`9` | 3-01 Ink Pond (4), 3-02 Twin Pools (8) |
 | (stretch) 4 — Bridge | paper bridge | `=` (hole `x`) | 4-01 Paper Bridge (5), 4-02 Torn Paths (8) |
 
+### Levels as shipped (G3)
+
+Count per chapter, toward the plan's 25: **8 + 9 + 8** (chapter 3 in G4); the stretch chapter 4 would come on top.
+
+| Chapter | Levels (par) |
+|---|---|
+| 1 — Courtyard (8) | 1-01 First Light (3), 1-02 Two Lanterns (5), 1-03 Four Wicks (6), 1-04 Night Walk (7), 1-05 Narrow Hall (8), 1-06 Lantern Maze (9), 1-07 Paper Corridor (10), 1-08 Moonlit Court (11) |
+| 2 — Garden (9) | 2-01 Heavy Stone (8), 2-02 Rock Garden (8), 2-03 Side Door (8), 2-04 Scholar's Rock (9), 2-05 Raked Gravel (9), 2-06 Mossy Step (10), 2-07 Bamboo Screen (10), 2-08 Two Boulders (11), 2-09 Garden of Stones (13) |
+
+New boards came from a random search (solver over random boards of at most 10 × 7 cells, the canvas's limit at 48-unit cells), picked by par and by how many dead ends they hold; in chapter 2 only boards where every stone is needed for par. `examples/import_level.rs` turns a board into its `.escene` through the editor's `Document` (tile brush, Place, inspector, Save); after that, the `.escene` is the level and the editor is where it changes.
+
 The draft levels are in `src/levels.rs` as ASCII. Six of them were picked from a throwaway random search (solver over random boards, kept only those of par 6–8 where removing the chapter's piece leaves no solution). They are placeholders until chapters are painted in the editor (G3).
+
+## Look, motion and sound (G3)
+
+- **Art: procedural ink-wash** (decided 2026-12-05). Everything is drawn in code, no image files (`src/art.rs`). Textures painted pixel by pixel with seamless noise: the board atlas (paper flagstones, dry-brush ink walls, paper bridge, torn hole), the spirit's 6 idle frames, the lantern flame's 4 flicker frames. Strokes: night sky, stars, moon and cloud, far hills and mist, the board's ink mount, lacquer lanterns with ribs and halo, the moon gate's ring and lattice, grey-wash stones with moss, rippling pools.
+- **Motion** (`src/anim.rs`): the rules move at once; the pieces follow a timeline of delayed tweens built from the move's events. A slide eases out, longer for longer slides; a lantern lights as the spirit passes beside it; a push moves the stone where the slide stops; the gate opens; the spirit shrinks into pools and into the gate. A new move, undo or restart finishes the running motion first: input never waits.
+- **Sound** (`src/sound.rs`), synthesized as WAVs at start-up: brush swish (slide), stone thud (push), bell per lantern (pentatonic C D E G A by lantern), glide (pool), gong (gate), arpeggio (win). A skipped motion keeps only its gate and win sounds.
+
+### Decisions made in G3
+
+| Question | Choice | Why |
+|---|---|---|
+| Art (plan open question 2) | Procedural ink-wash, no files | the user's pick; Pagoda's look; sprite sheets are still real textures, painted in code |
+| Pieces' sprites: child nodes or owned? | Owned `AnimatedSprite` values, drawn as a placed copy | a child sprite in the piece scene would not follow a piece moved in the editor (no transforms yet, v0.3 A1) |
+| View state | Exports stay the rules' state; view-only fields (`offset`, `scale`, `dark`, `flare`, `opening`) rest at zero | tests and the editor read `position` / `lit` / `open` as before |
+| Skipped motion | Snap to the end; play only gate and win | rapid input would stack steps and bells |
+| Chapter sizes | 8 + 9 (+ 8 in G4) | 25 in all; chapter 1 has fewer distinct ideas than stones allow |
 
 ## Engine bricks used
 
@@ -62,7 +89,7 @@ Planned, by round: `TileMap` for floor and walls (V2.1 → G2 ✅), instanced pi
 
 - G1: levels are ASCII strings in `src/levels.rs` (`LevelDef { id, name, par, text }`); `Level::parse` reads them.
 - G2: `scenes/levels/<chapter>-<nn>.escene`, one per level (1-01, 1-02, 2-01 so far), with `par` and `title` as exports on the `Courtyard` root. The board is a `TileMap` whose symbols are the ASCII legend's terrain (`#` `.` `=` `x`); pieces are nodes at their cell's `position`. `scene::read_level` rebuilds the ASCII board from a scene, so the legend stays the test format. `scenes/pieces/*.escene` are the piece scenes; since V3.3 (ADR-060) levels place them as `instance:` entries, resolved in the game from the embedded copies (`scene::pieces()`, a `SceneSet`) and in the editor from `scenes/` (Scenes tab → Place, snapped to the board's cells). `scenes/courtyard.etileset` holds the board colours and `actions.ron` the input.
-- `assets/`: one atlas for tiles + sprites (procedural ink-wash at first, open question 2 of the plan).
+- No `assets/`: the atlas, sprite frames and sounds are made in code (G3).
 
 ## Tests
 
@@ -70,13 +97,14 @@ Planned, by round: `TileMap` for floor and walls (V2.1 → G2 ✅), instanced pi
 - `src/solver.rs`: shortest solution, unsolvable level, state limit.
 - `tests/rules.rs`: one scenario per rule, events, undo / restart / par.
 - `tests/levels.rs`: **every level is solvable in exactly its par** (BFS) and the solution replays through `Game`; each chapter's new piece is needed (removing it leaves no solution in par); ids unique and in order.
-- `tests/level_scenes.rs` (G2): every `.escene` level is solvable in exactly its `par` export; boards match the G1 drafts; piece templates; every level places its pieces as `instance:` entries and reads the same board embedded, from disk and in class form (V3.3).
-- `tests/scene.rs` (G2): `SceneLoop` on mocks, keys → slide / light / push / undo / restart, every level played to a win and on to the next via scene change. The menu comes in G4.
-- `tests/editor.rs` (G2): every level and piece opens and saves byte-for-byte; a moved lantern saves, reloads and changes the board; the preview draws it. Painting with the tile brush comes in V3.1/G3.
+- `tests/level_scenes.rs` (G2): every `.escene` level is solvable in exactly its `par` export; boards match the G1 drafts; piece templates; every level places its pieces as `instance:` entries and reads the same board embedded, from disk and in class form (V3.3). G3: chapters 1 (8) and 2 (9) complete, titles unique, chapter 2 needs its stones, par climbs through a chapter.
+- `tests/scene.rs` (G2): `SceneLoop` on mocks, keys → slide / light / push / undo / restart, every level played to a win and on to the next via scene change. G3: the kit is made once, a move animates then rests, animation never blocks input, a pushed stone slides, moves play their sounds, every level is won in par with its sounds. The menu comes in G4.
+- `src/anim.rs`, `src/art.rs`, `src/sound.rs` (G3): timeline timing, seamless noise and sheets, clips and the WAV header.
+- `tests/editor.rs` (G2): every level and piece opens and saves byte-for-byte; a moved lantern saves, reloads and changes the board; the preview draws it. V3.1–V3.3: painting, Play / Stop, placing a stone. G3: every level opened as `make edit` does is won in par with F5, Enter goes to the next level, Stop leaves the file byte-identical.
 
 ## Open questions
 
-- **Art** (plan open question 2): procedural ink-wash throughout, or drawn sprite sheets from G3?
+- ~~**Art** (plan open question 2)~~: procedural ink-wash, decided 2026-12-05.
 - **Mobile** (plan open question 4): swipe only, or on-screen arrows too?
 - Should stones be pushable onto paper bridges (and tear them, or fall into holes and fill them)? Not in G1; a chapter-4 idea if it needs more depth.
 - Par from the solver vs. a hand-set par: today par = the BFS optimum, checked by the test. Keep that, or allow a looser par for early levels?

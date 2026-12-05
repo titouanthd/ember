@@ -5,20 +5,27 @@ for the Ember engine rather than ported to it. A paper-lantern spirit slides
 across ink-wash courtyards until something stops it; light every lantern to
 open the moon gate, then slide through it.
 
-**Status:** round G2 of the v0.2 plan. The pure rules, undo and BFS solver
-(G1) run on the engine's nodes; three levels are `.escene` files that the
-editor opens.
+**Status:** round G3 of the v0.2 plan. The pure rules, undo and BFS solver
+(G1) run on the engine's nodes (G2). Chapters 1 (Courtyard, 8 levels) and 2
+(Garden, 9 levels) are `.escene` files made through the editor, each won in
+par with F5. Art, animation and sounds are all made in code: procedural
+ink-wash textures and strokes, tweened moves, synthesized sounds.
 
 ```sh
 cargo run -p moon-gate          # play: arrows / WASD / swipe, Z undo, R restart, Enter next, Esc quit
 make edit GAME=moon-gate        # edit level 1-01
 make edit GAME=moon-gate GAME_SCENE=games/moon-gate/scenes/levels/2-01.escene
+# a new level from an ASCII board, through the editor's own commands:
+cargo run -p moon-gate --example import_level -- 3-01 "Ink Pond" < board.txt
 ```
 
 Layout: `scenes/levels/<chapter>-<nn>.escene` (a `Courtyard` root with
 `title` and `par`, a `TileMap` board, piece nodes), `scenes/pieces/*.escene`
 (piece templates), `scenes/courtyard.etileset` (board colours),
-`actions.ron` (input).
+`actions.ron` (input). Code: `src/rules.rs`, `src/solver.rs` (pure),
+`src/scene.rs` (nodes), `src/anim.rs` (moves as tweens and cues),
+`src/art.rs` (ink-wash textures and strokes), `src/sound.rs` (synthesized
+sounds).
 
 ## Rules
 
@@ -43,12 +50,15 @@ the level's par; winning in par earns the star.
 cargo test -p moon-gate
 ```
 
-- `src/*` unit tests: the level parser and the solver.
+- `src/*` unit tests: the level parser, the solver, move timelines, the
+  painted textures and the synthesized clips.
 - `tests/rules.rs`: one scenario per rule, plus undo / restart / par.
 - `tests/levels.rs`: every G1 draft level is solvable in exactly its par, and
   each chapter's new piece is needed.
 - `tests/level_scenes.rs`: every `.escene` level is solvable in its `par` export.
-- `tests/scene.rs`: the game on mocks (`SceneLoop`), all levels played through.
-- `tests/editor.rs`: every scene opens and saves unchanged in the editor.
+- `tests/scene.rs`: the game on mocks (`SceneLoop`), all levels played through;
+  animation never blocks input; each move plays its sounds.
+- `tests/editor.rs`: every scene opens and saves unchanged in the editor, and
+  every level is won in par with F5 there.
 
 Design notes live in the vault: `ember-vault/30 Games/Moon Gate/`.
