@@ -7,21 +7,34 @@ use ember_editor::{Document, EditorConfig};
 use moon_gate::scene::{self, Courtyard, LEVEL_FILES, Lantern, PIECE_FILES, read_level};
 use std::path::PathBuf;
 
-/// A scratch copy of a level, one per test.
+/// A scratch copy of a level, one per test, laid out as `scenes/` is:
+/// `<dir>/levels/<id>.escene` next to `<dir>/pieces/*.escene`.
 fn scratch(test: &str, index: usize) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("moon-gate-editor-{}-{test}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::create_dir_all(dir.join("levels")).unwrap();
+    std::fs::create_dir_all(dir.join("pieces")).unwrap();
+    for &(_, path, text) in PIECE_FILES {
+        std::fs::write(dir.join(path.trim_start_matches("scenes/")), text).unwrap();
+    }
     let file = &LEVEL_FILES[index];
-    let path = dir.join(format!("{}.escene", file.id));
+    let path = dir.join("levels").join(format!("{}.escene", file.id));
     std::fs::write(&path, file.text).unwrap();
     path
+}
+
+/// Open a level copy as `make edit` does: instances resolve from the
+/// scratch scene folder (ADR-060).
+pub(crate) fn open_level(path: &std::path::Path) -> Document {
+    let root = path.parent().and_then(std::path::Path::parent).unwrap();
+    let assets = ember_assets::AssetServer::new(root).unwrap();
+    Document::open_with(path, scene::classes(), assets).unwrap()
 }
 
 #[test]
 fn every_level_opens_and_saves_unchanged() {
     for (i, file) in LEVEL_FILES.iter().enumerate() {
         let path = scratch("lossless", i);
-        let mut doc = Document::open(&path, scene::classes()).unwrap();
+        let mut doc = open_level(&path);
         let rows: Vec<_> = doc
             .outline()
             .iter()
@@ -56,7 +69,7 @@ fn every_piece_template_opens_and_saves_unchanged() {
 
 #[test]
 fn par_and_title_are_editable_exports() {
-    let doc = Document::open(scratch("exports", 0), scene::classes()).unwrap();
+    let doc = open_level(&scratch("exports", 0));
     let root = doc.root();
     assert_eq!(doc.property_text(root, "par").unwrap(), "3");
     assert!(doc.property_text(root, "title").is_ok());
@@ -70,7 +83,7 @@ fn par_and_title_are_editable_exports() {
 #[test]
 fn moving_a_lantern_saves_reloads_and_changes_the_board() {
     let path = scratch("edit", 0);
-    let mut doc = Document::open(&path, scene::classes()).unwrap();
+    let mut doc = open_level(&path);
     let lantern = doc.find("Lantern").unwrap();
     // One cell down: (5, 1) -> (5, 2).
     doc.set_property_text(lantern, "position", "312, 256")
@@ -79,7 +92,7 @@ fn moving_a_lantern_saves_reloads_and_changes_the_board() {
     assert!(doc.is_dirty());
     doc.save().unwrap();
 
-    let reopened = Document::open(&path, scene::classes()).unwrap();
+    let reopened = open_level(&path);
     let (level, _) = read_level(reopened.tree(), reopened.root()).unwrap();
     assert_eq!(level.lanterns(), &[(5, 2)]);
     let par = reopened
@@ -97,7 +110,7 @@ fn painting_the_board_saves_and_changes_the_level() {
     // The level names `courtyard.etileset`; the editor finds it next to
     // the scene (or above), as in `scenes/`.
     std::fs::write(path.with_file_name("courtyard.etileset"), scene::TILES).unwrap();
-    let mut doc = Document::open(&path, scene::classes()).unwrap();
+    let mut doc = open_level(&path);
     let board = doc.find("Board").unwrap();
     let set = doc
         .tile_map(board)
@@ -114,10 +127,40 @@ fn painting_the_board_saves_and_changes_the_level() {
     );
     doc.save().unwrap();
 
-    let reopened = Document::open(&path, scene::classes()).unwrap();
+    let reopened = open_level(&path);
     let (level, _) = read_level(reopened.tree(), reopened.root()).unwrap();
     assert_eq!(level.tile((3, 2)), Some(moon_gate::Tile::Wall));
     assert_eq!(level.tile((2, 2)), Some(moon_gate::Tile::Floor));
+}
+
+/// V3.3: a stone placed as an instance in the editor saves as an
+/// `instance:` entry, and the game reads it as a stone on that cell.
+#[test]
+fn a_placed_stone_is_an_instance_the_level_reads() {
+    let path = scratch("place", 0);
+    let mut doc = open_level(&path);
+    let board = doc.find("Board").unwrap();
+    // 1-01's board sits at (72, 160) with 48-unit cells: cell (2, 3).
+    let cell = doc.tile_map(board).unwrap().cell_rect(2, 3);
+    let stone = doc
+        .add_instance(
+            doc.root(),
+            "pieces/stone.escene",
+            Some(Vec2::new(cell.x, cell.y)),
+        )
+        .unwrap();
+    assert_eq!(doc.tree().get(stone).unwrap().name(), "Stone");
+    doc.save().unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert_eq!(text.matches("instance: \"pieces/").count(), 4, "{text}");
+    assert!(!text.contains("class: \"Stone\""), "{text}");
+
+    let reopened = open_level(&path);
+    let (level, _) = read_level(reopened.tree(), reopened.root()).unwrap();
+    assert_eq!(level.stones(), &[(2, 3)]);
+    doc.undo().unwrap();
+    doc.save().unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), LEVEL_FILES[0].text);
 }
 
 #[test]
@@ -137,7 +180,7 @@ mod window {
 
     #[test]
     fn the_preview_draws_the_board_and_pieces() {
-        let doc = Document::open(scratch("preview", 1), scene::classes()).unwrap();
+        let doc = open_level(&scratch("preview", 1));
         let app = EditorApp::new(doc).with_viewport(Some(scene::CANVAS));
         let mut e = SceneLoop::new(
             build_app_tree(app),
@@ -181,9 +224,8 @@ mod window {
 // --- Play in the editor (V3.2, ADR-056) --------------------------------------
 
 mod play {
-    use super::scratch;
+    use super::{open_level, scratch};
     use ember::prelude::*;
-    use ember_editor::Document;
     use ember_editor::app::{EditorApp, build_app_tree};
     use ember_servers::{MockAudio, MockRenderer};
     use moon_gate::Dir;
@@ -193,7 +235,7 @@ mod play {
 
     fn editor(test: &str, index: usize) -> (Editor, std::path::PathBuf) {
         let path = scratch(test, index);
-        let doc = Document::open(&path, scene::classes()).unwrap();
+        let doc = open_level(&path);
         let app = EditorApp::new(doc)
             .with_viewport(Some(scene::CANVAS))
             .with_action_map(Some(scene::action_map()));

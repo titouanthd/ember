@@ -31,32 +31,32 @@
         ),
         (
             name: "Spirit",
-            class: "Spirit",
             parent: ".",
+            instance: "pieces/spirit.escene",
             properties: {
                 "position": Vec2(96.0, 160.0),
             },
         ),
         (
             name: "Lantern1",
-            class: "Lantern",
             parent: ".",
+            instance: "pieces/lantern.escene",
             properties: {
                 "position": Vec2(336.0, 160.0),
             },
         ),
         (
             name: "Lantern2",
-            class: "Lantern",
             parent: ".",
+            instance: "pieces/lantern.escene",
             properties: {
                 "position": Vec2(96.0, 304.0),
             },
         ),
         (
             name: "Gate",
-            class: "Gate",
             parent: ".",
+            instance: "pieces/gate.escene",
             properties: {
                 "position": Vec2(288.0, 352.0),
             },

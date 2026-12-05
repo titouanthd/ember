@@ -29,24 +29,24 @@
         ),
         (
             name: "Spirit",
-            class: "Spirit",
             parent: ".",
+            instance: "pieces/spirit.escene",
             properties: {
                 "position": Vec2(120.0, 208.0),
             },
         ),
         (
             name: "Lantern",
-            class: "Lantern",
             parent: ".",
+            instance: "pieces/lantern.escene",
             properties: {
                 "position": Vec2(312.0, 208.0),
             },
         ),
         (
             name: "Gate",
-            class: "Gate",
             parent: ".",
+            instance: "pieces/gate.escene",
             properties: {
                 "position": Vec2(312.0, 304.0),
             },
