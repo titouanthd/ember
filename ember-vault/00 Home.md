@@ -23,8 +23,10 @@ A 2D game engine in Rust (macroquad backend) built on top of **17 games**. **Thi
 - [[Engine Spec Index]] — the original spec entry point (reading paths A–D)
 - [[Archives]] — old handovers, evaluations, closed phase plans, pre-engine logs
 
-## Research
-- [[Refactor Research Recap 2026-12-02]] — outside brief proposing wgpu, kira, Lua, an egui editor and a NodeTree + ECS runtime; **not adopted**, reconciled against the ADRs (v0.3+ input)
+## Engine v0.3 (planned 2026-12-04)
+- [[Next Phase Plan — Engine v0.3 Architecture]] — **next plan** (after `v0.2.0`): one clean architecture (macroquad only, node tree only, `ember-stdlib` deleted), a built-in node library, project folders + Lua scripts, and an editor that makes a whole 2D game (New Game modal → export)
+- [[v0.3-01-architecture]] — the target architecture on one page · [[v0.3-ember-editor]] (editor contracts) · [[v0.3-50-design-decisions]] (ADR-062 macroquad only, ADR-063 node tree only, ADR-067…069 proposed) · [[v0.3 Spec Index]]
+- The 2026-12-02 wgpu / kira / NodeTree + ECS brief is **rejected** and archived ([[Refactor Research Recap 2026-12-02]])
 
 ## Workflow
 - [[Commit & Push]] — commit message format, pre-push checks, push / merge / hotfix flow
@@ -70,11 +72,11 @@ A 2D game engine in Rust (macroquad backend) built on top of **17 games**. **Thi
 | Folder | Contents |
 |---|---|
 | `10 Engine Spec v0.1` | 24 spec files from `docs/engine/v0.1` (links converted to wikilinks) |
+| `10 Engine Spec v0.2` / `v0.3` | spec deltas and ADRs per version (v0.1 and v0.2 frozen) |
 | `20 Workspace` | former `BROWSER_BUILD.md` |
 | `30 Games` | one folder per game: hub note + Design / Session / Release notes (READMEs and credits stay in `games/<game>/README.md`) |
 | `40 Crates` | generated note per engine crate |
 | `50 Decisions` | ADR index |
-| `55 Research` | outside research and proposals, not adopted until an ADR says so |
 | `60 Progress` | latest handover, current plan, tracker, discrepancies |
 | `80 Templates` | [[ADR Template]] and [[Game Design Template]] (core Templates plugin points here) |
-| `90 Archives` | superseded snapshots, closed plans and pre-engine logs — see [[Archives]] |
+| `90 Archives` | superseded snapshots, closed plans, rejected proposals and pre-engine logs — see [[Archives]] |
