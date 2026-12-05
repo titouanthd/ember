@@ -118,7 +118,7 @@ Published: <https://ember-workspace.itch.io/scaling-law>
 
 | # | Date | Title | Copy |
 |---|---|---|---|
-| 1 | 2026-12-05 (to post) | Devlog #1: 510 plays in two days, and what you told me | `tools/itch-media/devlog-01.html` |
+| 1 | 2026-12-05 ([draft](https://ember-workspace.itch.io/scaling-law/devlog/1833938/devlog-1-510-plays-in-two-days-and-what-you-told-me); cover and Publish by hand) | Devlog #1: 510 plays in two days, and what you told me | `tools/itch-media/devlog-01.html` |
 
 Launch numbers (Analytics tab, 2026-12-05): 753 views (~550 on launch
 day, 2026-12-04), 510 browser plays, 4 downloads, 2 ratings, 2

@@ -16,7 +16,7 @@ Scaling Law's devlog #1 ([[Scaling Law — itch.io Page#6. Devlogs]]):
 
 | Kind | Where | Committed? |
 |---|---|---|
-| Post copy + form values | `games/<game>/tools/itch-media/devlog-NN.html` | yes |
+| Post Markdown + form values | `games/<game>/tools/itch-media/devlog-NN.html` | yes |
 | Cover source (16:9) | `games/<game>/tools/itch-media/devlog-NN-cover.svg` | yes |
 | Cover PNG 1920×1080 | `dist/itch-media/devlog-NN-cover-1920x1080.png` | no |
 | Record (date, title, numbers) | the game's page note, section *Devlogs* | yes |
@@ -68,11 +68,17 @@ Name issues, not players.
 
 ## 4. Writing the copy
 
-Same rules as the page description ([[itch.io Release Guide#5. Page copy]]):
-an HTML file you open in a browser, copy and paste into the editor in
-rich-text mode. The editor also has an **MD** (Markdown) toggle; it isn't
-needed, and pasting rich text keeps links and bold. No tables. The docs
-guard forbids `.md` outside the vault, which is another reason for `.html`.
+**The devlog body is Markdown, not rich text.** This is the opposite of
+the game description ([[itch.io Release Guide#5. Page copy]]): the
+*Content* field is a plain textarea (`post[body_format] = markdown`; the
+**MD** button is on by default). Write the post in Markdown (`**bold**`,
+`*italic*`, `### heading`, `- list`, `[link](url)`), with no tables and
+no raw HTML. Pasting rich text loses the formatting.
+
+Keep the Markdown in `devlog-NN.html` inside a `<pre>` block, below the
+hint box, and copy it from there as plain text. The file stays `.html`
+because the docs guard forbids `.md` outside the vault. The file holds the
+text exactly as posted, so it is the record of the post.
 
 Put a yellow `.hint` box at the top of the file with **every form value**
 (§5), so whoever posts doesn't have to decide anything.
@@ -83,12 +89,12 @@ Put a yellow `.hint` box at the top of the file with **every form value**
 |---|---|
 | Title | `Devlog #N: <hook>`. Number them; the hook carries the news. |
 | Post type | **General Update or Announcement** for news, numbers and fixes; **Major Update or Launch** for a big update or the post that announces a new game. *Postmortem* and *Tech Discussion* are long-form posts that itch.io may promote, but only for posts that really are a retrospective or about the tools. itch.io asks updates and announcements not to use them. |
-| Attachments | **Images**: 1–2 of the project's screenshots that match the post. Leave the web zip unattached; the game page already plays it. *Video* if there's a trailer. |
-| Content | paste from `devlog-NN.html` |
+| Attachments | **Images**: 1–2 of the project's screenshots that match the post (never one that spoils an ending). Each *Attach* moves the image up to *Selected Attachments* and reorders the grid. Leave the web zip unattached; the game page already plays it. *Video* if there's a trailer. |
+| Content | the Markdown from the `<pre>` block of `devlog-NN.html`, pasted as plain text |
 | Tags | lowercase, Enter after each: the game's slug, `devlog`, the post's subject (`launch`, `update`, `bugfix`), the genre, `rust`, `gamedev` |
 | Languages | English |
 | Original publish date | empty (only for posts moved from another site) |
-| Cover image | **16:9, at least 500 px wide**: the `devlog-NN-cover` PNG at 1920×1080. Without one, itch.io picks an attachment or a project image. The banner (960×400) is the wrong shape. |
+| Cover image | **16:9, at least 500 px wide**: the `devlog-NN-cover` PNG at 1920×1080. *Upload image* opens the system file picker, so a person picks the file; browser automation can't. Without one, itch.io picks an attachment or a project image. The banner (960×400) is the wrong shape. |
 | Comments | ✅ on |
 | Visibility | leave **Published** unticked, Save, check the preview, then tick it and Save again |
 
