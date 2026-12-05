@@ -111,3 +111,25 @@ saves, synthesised sound, fictional companies), Credits.
   now takes back the unused click before drawing its choices
   (`src/app.rs`, test `a_click_picks_a_story_choice`). It was found because
   the screenshot script clicks a choice in the real web build.
+
+## 6. Devlogs
+
+Published: <https://ember-workspace.itch.io/scaling-law>
+
+| # | Date | Title | Copy |
+|---|---|---|---|
+| 1 | 2026-12-05 (to post) | Devlog #1: 510 plays in two days, and what you told me | `tools/itch-media/devlog-01.html` |
+
+Launch numbers (Analytics tab, 2026-12-05): 753 views (~550 on launch
+day, 2026-12-04), 510 browser plays, 4 downloads, 2 ratings, 2
+collections, 11k 7-day impressions, 3.52% CTR.
+
+Written with the [[itch.io Devlog Guide]]. Devlog #1's form values (post
+type, image attachments, tags, cover) are in the hint box at the top of
+`devlog-01.html`; its cover is `tools/itch-media/devlog-01-cover.svg`
+(→ `dist/itch-media/devlog-01-cover-1920x1080.png`).
+
+Player feedback to act on (from the page comments):
+- Soft lock: spending all money on upgrades before any product leaves no income.
+- Research rate in Era V is hard to raise; the sources (staff, Open weights) aren't visible.
+- Request: cancel a Grid Contract (with a fee) to lower pollution.
