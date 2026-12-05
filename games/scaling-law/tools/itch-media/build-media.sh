@@ -95,6 +95,14 @@ convert_svg "$SCRIPT_DIR/banner.svg" "$OUT_DIR/banner-960x400.png" 960 400
 echo "→ Cover @2× (1260×1000)…"
 convert_svg "$SCRIPT_DIR/cover.svg" "$OUT_DIR/cover-1260x1000.png" 1260 1000
 
+# Devlog covers: itch.io wants 16:9, at least 500 px wide.
+for svg in "$SCRIPT_DIR"/devlog-*-cover.svg; do
+    [ -e "$svg" ] || continue
+    name="$(basename "$svg" .svg)"
+    echo "→ ${name} (1920×1080)…"
+    convert_svg "$svg" "$OUT_DIR/${name}-1920x1080.png" 1920 1080
+done
+
 # ─── Report ───
 echo ""
 echo "✅ Media generated in: $OUT_DIR"

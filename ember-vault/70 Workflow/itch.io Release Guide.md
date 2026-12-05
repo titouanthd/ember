@@ -169,3 +169,9 @@ text: one line per game.
 ## 9. After each release
 
 Fold anything new you learned into this guide, not only into the game's page note.
+
+## 10. Devlogs after launch
+
+Post a first devlog a day or two after launch, while the page still gets
+traffic. Everything else (when, structure, the form field by field, the 16:9
+cover, the 5-star and follow call to action) is in [[itch.io Devlog Guide]].
