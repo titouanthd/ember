@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scaling Law — devlog #1</title>
+<!-- First itch.io devlog for Scaling Law. Like description.html, the
+     devlog body is a rich-text editor: open this file in a browser, copy
+     everything below the yellow box, paste it into the editor.
+     Numbers are from the itch.io Analytics tab on 2026-12-05. -->
+<style>
+  body { font-family: Georgia, serif; max-width: 640px; margin: 40px auto; padding: 0 16px; line-height: 1.5; }
+  .hint { font-family: system-ui, sans-serif; font-size: 13px; background: #fff6d6; border: 1px solid #e6cf7a; padding: 8px 12px; margin-bottom: 24px; }
+  .hint code { background: #fff; padding: 0 3px; }
+</style>
+</head>
+<body>
+<div class="hint">
+  <strong>"Post to devlog" form</strong> (Scaling Law → Devlog), top to bottom:<br>
+  <b>Title</b>: <code>Devlog #1: 510 plays in two days, and what you told me</code><br>
+  <b>Post type</b>: <code>General Update or Announcement</code> (it shares numbers and planned fixes; itch.io asks for updates to use this group, not Postmortem / Tech Discussion)<br>
+  <b>Attachments</b>: Images → attach <code>05-singularity</code> and <code>04-story-card</code> from the project's screenshots. Leave <code>scaling-law-web.zip</code> unattached (the game page already plays it).<br>
+  <b>Content</b>: keep the editor in rich-text mode (MD button off), select everything below this box, copy, paste.<br>
+  <b>Tags</b> (Enter after each): <code>scaling-law</code> <code>devlog</code> <code>launch</code> <code>incremental</code> <code>rust</code> <code>gamedev</code><br>
+  <b>Languages</b>: <code>English</code> · <b>Original publish date</b>: leave empty<br>
+  <b>Cover image</b>: <code>dist/itch-media/devlog-01-cover-1920x1080.png</code> (16:9, from <code>build-media.sh</code>)<br>
+  <b>Comments</b>: ✅ on · <b>Visibility</b>: tick <b>Published</b> only after checking the preview, then <b>Save</b>.
+</div>
+
+<p><strong>Two days ago Scaling Law was a garage with one laptop in it. Since then, 510 of you have started a lab.</strong></p>
+
+<p>Here are the numbers since launch:</p>
+<ul>
+  <li><strong>753</strong> page views, around 550 of them on launch day</li>
+  <li><strong>510</strong> runs started in the browser. About two in three visitors pressed <em>Run game</em></li>
+  <li><strong>11k</strong> impressions on itch.io this week, with a <strong>3.5%</strong> click-through rate</li>
+  <li>The first ratings, comments and collections</li>
+</ul>
+<p>For a small text-heavy incremental, that's way more than I hoped for. Thank you. 💚</p>
+
+<h3>How it was made</h3>
+<p>Scaling Law is game 19 of the <strong>Ember workspace</strong>, where I build a game engine in Rust and ship small games with it. Some numbers from behind the scenes:</p>
+<ul>
+  <li><strong>About 6,000 lines of Rust</strong> on <a href="https://macroquad.rs">macroquad</a>, plus a 620-line story file that holds every event, headline and ending, kept apart from the code.</li>
+  <li><strong>A bot plays the whole game</strong> before every change. It runs a careful lab and a reckless lab from the garage to an ending, and the build fails if the pacing drifts. That's how I know a careful run takes about 75 minutes and a reckless one about 48.</li>
+  <li><strong>No audio files.</strong> Every beep, fan and alarm is synthesised when the game starts.</li>
+  <li><strong>A bug I caught the night before launch:</strong> story cards ignored the mouse, so only the 1/2/3 keys worked. I had only ever playtested with the keyboard. My screenshot script clicks like a player, and it got stuck on the first card. The lesson: play your web build with only the mouse before you ship it.</li>
+</ul>
+
+<h3>What you told me</h3>
+<ul>
+  <li><strong>"I spent all my money on upgrades before buying a product."</strong> A true startup move. If it happens to you, press Esc, then NEW RUN, and ship something first. I'm looking at a way to stop a lab from getting stuck with no income.</li>
+  <li><strong>"How do I raise research in the Singularity?"</strong> Research comes from your staff. Keep hiring, especially Research agents (your own model doing science). The Open weights policy gives ×1.5 research, but it costs a quarter of your revenue. I'll make this clearer in the game.</li>
+  <li><strong>"Can I cancel a grid contract?"</strong> Great idea, and it's on the list. Until then, Carbon offsets and clean power (Solar, Nuclear, Fusion) keep your planet meter healthy.</li>
+</ul>
+<p>Keep the comments coming. I read every one, and they decide what I fix next.</p>
+
+<h3>What's next</h3>
+<p>Ember's next game is a small <strong>platformer</strong>, the first one I'm building entirely in my own level editor.</p>
+
+<h3>Two clicks that help a lot</h3>
+<ul>
+  <li>⭐ <strong>Rate Scaling Law.</strong> If you enjoyed your lab, a <strong>5-star rating</strong> is the best way to help other players find it on itch.io. It only takes a second.</li>
+  <li>🔔 <strong>Follow <a href="https://ember-workspace.itch.io">Ember Workspace</a></strong> so you hear about the next release first.</li>
+</ul>
+<p>Which ending did you get? Tell me in the comments. See you at the next scaling law. 🚀</p>
+</body>
+</html>
