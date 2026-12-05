@@ -91,7 +91,7 @@ Contracts in [[v0.3-ember-editor]]. ADR-071 (project workflow) is written in E1 
 
 | # | Round | Sessions | Needs |
 |---|---|---:|---|
-| **G1** | **Game 20**, made only in the editor following the A-to-Z walkthrough (a small platformer, *Coin Run* as a working title); `tests/a_to_z.rs` automates what it can; exported to web and played by you. Every editor gap found is fixed or logged in the round | 2 | all E, N, S |
+| **G1** | **Game 20**, made only in the editor following the A-to-Z walkthrough (a small platformer — genre decided 2026-12-05 — *Coin Run* as a working title); `tests/a_to_z.rs` automates what it can; exported to web and played by you. Every editor gap found is fixed or logged in the round | 2 | all E, N, S |
 
 ### T — Ported games as real trees (≈ 11, parallel track — kept in v0.3, user's call 2026-12-05)
 
@@ -158,12 +158,14 @@ Critical path: A1 → A2 → A4 → P1 → S0 → S1 → E1 → E2 → G1 → R1
 | 2026-12-05 | `ember-stdlib` removal | deleted in one go, no shim |
 | 2026-12-05 | editor-made games | yes: projects, node library, New Game modal; Lua proposed (ADR-068) |
 | 2026-12-05 | track T (ported games as trees) | stays in v0.3, in parallel with the E track |
+| 2026-12-05 | Game 20's genre | platformer |
+| 2026-12-05 | New Game templates | all four from E1: Empty, Top-down, Platformer, Grid puzzle |
 
 ## Open questions
 
 1. **Lua on the web.** If S0 finds no Lua VM that runs in Ember's web build: Lua native-only (web export for Rust games only), or a different embeddable language that runs everywhere? *Asked at the end of S0.*
 2. ~~**Track T timing.**~~ **Decided 2026-12-05: keep T1–T6 in v0.3**, run in parallel with the E track.
-3. **Game 20's genre.** The walkthrough assumes a small platformer; a top-down or a grid puzzle would test different nodes.
-4. **Templates.** Four (Empty, Top-down, Platformer, Grid puzzle) or start with Empty + one?
+3. ~~**Game 20's genre.**~~ **Decided 2026-12-05: a platformer** (as the walkthrough assumes).
+4. ~~**Templates.**~~ **Decided 2026-12-05: all four in E1** (Empty, Top-down, Platformer, Grid puzzle).
 
 Live checklist: [[Roadmap Tracker]] · decisions: [[v0.3-50-design-decisions]] · spec: [[v0.3 Spec Index]] · how we work: [[Token Budget]], [[Commit & Push]].
