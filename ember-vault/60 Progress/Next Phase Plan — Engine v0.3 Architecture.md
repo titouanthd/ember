@@ -93,7 +93,7 @@ Contracts in [[v0.3-ember-editor]]. ADR-071 (project workflow) is written in E1 
 |---|---|---:|---|
 | **G1** | **Game 20**, made only in the editor following the A-to-Z walkthrough (a small platformer, *Coin Run* as a working title); `tests/a_to_z.rs` automates what it can; exported to web and played by you. Every editor gap found is fixed or logged in the round | 2 | all E, N, S |
 
-### T — Ported games as real trees (≈ 11, parallel track)
+### T — Ported games as real trees (≈ 11, parallel track — kept in v0.3, user's call 2026-12-05)
 
 The recipe, per game, one commit per step: (1) pure rules into `rules.rs` with tests; (2) split the big node along what is on screen, using library nodes where they fit; (3) signals up / calls down instead of shared flags; (4) pools for many small things; (5) the root only wires; (6) static structure into `scenes/main.escene`. Behaviour and tests unchanged; you play the game before each push.
 
@@ -157,11 +157,12 @@ Critical path: A1 → A2 → A4 → P1 → S0 → S1 → E1 → E2 → G1 → R1
 | 2026-12-05 | web builds during T rounds | once at the end (R1) |
 | 2026-12-05 | `ember-stdlib` removal | deleted in one go, no shim |
 | 2026-12-05 | editor-made games | yes: projects, node library, New Game modal; Lua proposed (ADR-068) |
+| 2026-12-05 | track T (ported games as trees) | stays in v0.3, in parallel with the E track |
 
 ## Open questions
 
 1. **Lua on the web.** If S0 finds no Lua VM that runs in Ember's web build: Lua native-only (web export for Rust games only), or a different embeddable language that runs everywhere? *Asked at the end of S0.*
-2. **Track T timing.** T1–T6 are ≈ 11 sessions of restructuring with no new feature. Keep them in v0.3 (parallel with E), or move them to v0.4 so v0.3 ships the editor sooner?
+2. ~~**Track T timing.**~~ **Decided 2026-12-05: keep T1–T6 in v0.3**, run in parallel with the E track.
 3. **Game 20's genre.** The walkthrough assumes a small platformer; a top-down or a grid puzzle would test different nodes.
 4. **Templates.** Four (Empty, Top-down, Platformer, Grid puzzle) or start with Empty + one?
 
