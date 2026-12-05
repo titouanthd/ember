@@ -353,8 +353,15 @@ mod play {
                 .count();
             assert!(plays >= 3, "{}: step, gate and win at least", file.id);
             assert!(press(&mut e, Key::Enter));
-            let next = LEVEL_FILES[(i + 1) % LEVEL_FILES.len()].id;
-            assert_eq!(played(&e).id(), next, "{}", file.id);
+            match LEVEL_FILES.get(i + 1) {
+                Some(next) => assert_eq!(played(&e).id(), next.id, "{}", file.id),
+                None => {
+                    // After the last level, the level select (G4).
+                    let tree = app(&e).play_session().unwrap().tree();
+                    let root = tree.root().unwrap();
+                    assert!(tree.get_as::<moon_gate::menu::LevelSelect>(root).is_some());
+                }
+            }
             press(&mut e, Key::F5);
             assert!(!app(&e).is_playing());
             assert!(!app(&e).doc.is_dirty(), "{}", file.id);

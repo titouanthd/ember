@@ -24,12 +24,15 @@
 use crate::anim::{Cue, Motion};
 use crate::art::{self, Kit};
 use crate::level::{Cell, Level, ParseError};
+use crate::menu;
+use crate::progress::{self, PROGRESS, Progress};
 use crate::rules::{Dir, Game};
 use crate::sound::SoundBank;
 use ember::prelude::*;
 use ember_core::ClassDB;
 use ember_input::ActionMap;
 use ember_scene::{ClassDbNodes, PackedScene, SceneError, SceneSet, TileMap, TileSet};
+use ember_stdlib::storage::Storage;
 use std::collections::HashSet;
 use std::fmt;
 use std::sync::{Arc, OnceLock};
@@ -80,6 +83,14 @@ pub const LEVEL_FILES: &[LevelFile] = &[
     level_file!("2-07"),
     level_file!("2-08"),
     level_file!("2-09"),
+    level_file!("3-01"),
+    level_file!("3-02"),
+    level_file!("3-03"),
+    level_file!("3-04"),
+    level_file!("3-05"),
+    level_file!("3-06"),
+    level_file!("3-07"),
+    level_file!("3-08"),
 ];
 
 /// The piece templates: class name, path from the crate root, text.
@@ -469,6 +480,8 @@ pub struct Courtyard {
     pub motion: Option<Motion>,
     /// The board's rectangle, for the backdrop's mount.
     pub board_rect: Option<Rect>,
+    /// The best move count saved for this level (from [`Progress`]).
+    pub best: Option<u32>,
 }
 
 impl Default for Courtyard {
@@ -484,6 +497,7 @@ impl Default for Courtyard {
             kit: None,
             motion: None,
             board_rect: None,
+            best: None,
         }
     }
 }
@@ -657,6 +671,9 @@ impl Courtyard {
     }
 
     fn play(&self, ctx: &mut NodeContext, cues: &[Cue]) {
+        if progress::muted(ctx) {
+            return;
+        }
         if let Some(kit) = &self.kit {
             for &cue in cues {
                 kit.sounds.play(ctx.audio(), cue);
@@ -668,12 +685,15 @@ impl Courtyard {
         match &self.game {
             None => String::new(),
             Some(g) if g.is_won() && g.within_par(self.par()) => {
-                format!("Solved in par ({}). Enter: next", g.moves())
+                format!("Solved in par ({}), a star! Enter: next", g.moves())
             }
             Some(g) if g.is_won() => {
                 format!("Solved in {} (par {}). Enter: next", g.moves(), self.par)
             }
-            Some(g) => format!("moves {} / par {}", g.moves(), self.par),
+            Some(g) => match self.best {
+                Some(best) => format!("moves {} / par {} · best {best}", g.moves(), self.par),
+                None => format!("moves {} / par {}", g.moves(), self.par),
+            },
         }
     }
 }
@@ -682,6 +702,9 @@ impl Node for Courtyard {
     fn ready(&mut self, ctx: &mut NodeContext) {
         let me = ctx.current_id();
         if self.kit.is_none() {
+            self.kit = progress::kit(ctx);
+        }
+        if self.kit.is_none() {
             // Textures on the renderer, then sounds on the audio server.
             let sounds = SoundBank::load(ctx.audio());
             self.kit = Some(Arc::new(Kit::new(&tile_set(), ctx.render(), sounds)));
@@ -689,6 +712,9 @@ impl Node for Courtyard {
         if self.index.is_none() {
             self.index = level_index(&self.title);
         }
+        self.best = ctx
+            .persistent::<Progress>(PROGRESS)
+            .and_then(|p| p.best(self.id()));
         let tree = ctx.tree();
         if let Some(board) = tree
             .children(me)
@@ -714,10 +740,16 @@ impl Node for Courtyard {
 
     fn process(&mut self, dt: f32, ctx: &mut NodeContext) {
         let input = ctx.input();
-        if input.action_pressed("quit") {
-            ctx.quit();
+        if input.action_pressed("back") {
+            menu::to_level_select(ctx, self.index.unwrap_or(0));
             return;
         }
+        if input.action_pressed("mute")
+            && let Some(p) = ctx.persistent_mut::<Progress>(PROGRESS)
+        {
+            p.toggle_mute();
+        }
+        let input = ctx.input();
         let dir = [
             ("left", Dir::Left),
             ("right", Dir::Right),
@@ -736,7 +768,15 @@ impl Node for Courtyard {
             return;
         };
         if game.is_won() && next {
-            let index = (self.index.unwrap_or(0) + 1) % LEVEL_FILES.len();
+            let index = self.index.unwrap_or(0) + 1;
+            if index >= LEVEL_FILES.len() {
+                // The last level: back to the level select.
+                menu::to_level_select(ctx, index - 1);
+                return;
+            }
+            if let Some(p) = ctx.persistent_mut::<Progress>(PROGRESS) {
+                p.cursor = index;
+            }
             let kit = self.kit.clone();
             ctx.change_scene_with(move |tree, lib| {
                 build_level_with(index, tree, lib.classes()?, kit)
@@ -748,12 +788,20 @@ impl Node for Courtyard {
         if dir.is_some() || undo || restart {
             self.settle(ctx);
         }
+        let id = self.id();
         let Some(game) = self.game.as_mut() else {
             return;
         };
         if let Some(dir) = dir {
             let start = game.state().spirit;
             if let Ok(events) = game.play(dir) {
+                if game.is_won() {
+                    let moves = game.moves();
+                    if let Some(p) = ctx.persistent_mut::<Progress>(PROGRESS) {
+                        p.record(id, moves);
+                        self.best = p.best(id);
+                    }
+                }
                 self.sync(ctx.tree());
                 let motion = Motion::new(start, &events, |c| self.world(c));
                 self.motion = Some(motion);
@@ -793,7 +841,7 @@ impl Node for Courtyard {
         ember_stdlib::text::centered_shadowed(r, &title, cx, 40.0, 28.0, art::PAPER, 2.0);
         let line = self.error.clone().unwrap_or_else(|| self.status());
         ember_stdlib::text::centered(r, &line, cx, 72.0, 20.0, art::GLOW);
-        let hint = "arrows / swipe: slide · Z: undo · R: restart";
+        let hint = "arrows: slide · Z: undo · R: restart · Esc: levels";
         ember_stdlib::text::centered(
             r,
             hint,
@@ -817,6 +865,9 @@ pub fn classes() -> ClassDB {
     db.register_node::<Gate>();
     db.register_node::<Stone>();
     db.register_node::<Pool>();
+    db.register_node::<menu::Title>();
+    db.register_node::<menu::LevelSelect>();
+    db.register_node::<Progress>();
     db
 }
 
@@ -879,24 +930,51 @@ pub fn build_level_with(
     Ok(root)
 }
 
+/// What the menus show of a level, read from its scene once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LevelInfo {
+    pub id: &'static str,
+    /// The chapter, from the id (`"2-04"` is in chapter 2).
+    pub chapter: u32,
+    pub title: String,
+    pub par: u32,
+}
+
+/// Every level's [`LevelInfo`], in [`LEVEL_FILES`] order.
+pub fn level_info() -> &'static [LevelInfo] {
+    static INFO: OnceLock<Vec<LevelInfo>> = OnceLock::new();
+    INFO.get_or_init(|| {
+        let classes = classes();
+        LEVEL_FILES
+            .iter()
+            .enumerate()
+            .map(|(i, file)| {
+                let mut tree = NodeTree::new();
+                let court = build_level(i, &mut tree, &classes)
+                    .ok()
+                    .and_then(|root| tree.get_as::<Courtyard>(root));
+                LevelInfo {
+                    id: file.id,
+                    chapter: file
+                        .id
+                        .split('-')
+                        .next()
+                        .and_then(|c| c.parse().ok())
+                        .unwrap_or(0),
+                    title: court.map(|c| c.title.clone()).unwrap_or_default(),
+                    par: court.map_or(0, |c| u32::try_from(c.par).unwrap_or(0)),
+                }
+            })
+            .collect()
+    })
+}
+
 /// The index in [`LEVEL_FILES`] of the level titled `title` (a level
 /// opened in the editor does not know its index).
 pub fn level_index(title: &str) -> Option<usize> {
-    static TITLES: OnceLock<Vec<String>> = OnceLock::new();
-    let titles = TITLES.get_or_init(|| {
-        let classes = classes();
-        (0..LEVEL_FILES.len())
-            .map(|i| {
-                let mut tree = NodeTree::new();
-                build_level(i, &mut tree, &classes)
-                    .ok()
-                    .and_then(|root| tree.get_as::<Courtyard>(root))
-                    .map(|c| c.title.clone())
-                    .unwrap_or_default()
-            })
-            .collect()
-    });
-    titles.iter().position(|t| !title.is_empty() && t == title)
+    level_info()
+        .iter()
+        .position(|l| !title.is_empty() && l.title == title)
 }
 
 /// The tree of level `index`, ready for a [`SceneLoop`].
@@ -907,9 +985,21 @@ pub fn level_tree(index: usize) -> Result<NodeTree, SceneError> {
     Ok(tree)
 }
 
-/// Opens the window and plays the levels in order.
+/// The game's first tree: the title screen, and the persistent
+/// [`Progress`] read from `storage` (ADR-059).
+pub fn boot_tree(storage: Option<Storage>) -> NodeTree {
+    let mut tree = NodeTree::new();
+    let title = tree.insert(menu::Title::default());
+    tree.set_root(title);
+    let progress = tree.insert(Progress::load(storage));
+    tree.make_persistent(progress)
+        .expect("the only persistent node");
+    tree
+}
+
+/// Opens the window on the title screen.
 pub fn run() {
-    let tree = level_tree(0).expect("level 1-01 instantiates");
+    let tree = boot_tree(Some(Storage::new("moon-gate")));
     let game = SceneLoop::new(
         tree,
         MacroquadRenderer::new(),

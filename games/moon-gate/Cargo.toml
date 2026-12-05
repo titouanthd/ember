@@ -11,6 +11,7 @@ ember-macros.workspace = true
 ember-scene.workspace = true
 ember-servers.workspace = true
 ember-stdlib.workspace = true
+serde.workspace = true
 
 [dev-dependencies]
 ember-assets.workspace = true

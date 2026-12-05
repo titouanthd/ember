@@ -7,6 +7,7 @@ use ember::prelude::*;
 use ember_servers::{MockAudio, MockRenderer, RecordedAudioCall, RecordedCall};
 use moon_gate::Dir;
 use moon_gate::anim::Cue;
+use moon_gate::menu::LevelSelect;
 use moon_gate::scene::{self, Courtyard, Gate, LEVEL_FILES, Lantern, Spirit, Stone};
 
 type Game = SceneLoop<MockRenderer, MockAudio>;
@@ -191,10 +192,17 @@ fn every_level_plays_through_to_the_next() {
         assert_eq!(courtyard(&g).id(), file.id);
         press(&mut g, Key::Enter);
         assert!(g.take_scene_error().is_none());
-        let next = LEVEL_FILES[(i + 1) % LEVEL_FILES.len()].id;
-        assert_eq!(courtyard(&g).id(), next);
+        let Some(next) = LEVEL_FILES.get(i + 1) else {
+            // After the last level: the level select, on that level (G4).
+            let root = g.tree.root().unwrap();
+            let select = g.tree.get_as::<LevelSelect>(root).unwrap();
+            assert_eq!(select.selected, i);
+            return;
+        };
+        assert_eq!(courtyard(&g).id(), next.id);
         assert_eq!(courtyard(&g).game.as_ref().unwrap().moves(), 0);
     }
+    unreachable!("the last level leads to the level select");
 }
 
 #[test]
@@ -233,10 +241,12 @@ fn the_board_and_hud_draw() {
 }
 
 #[test]
-fn escape_quits() {
+fn escape_goes_back_to_the_level_select() {
     let mut g = game(1);
     press(&mut g, Key::Escape);
-    assert!(g.tree.quit_requested());
+    assert!(!g.tree.quit_requested());
+    let root = g.tree.root().unwrap();
+    assert_eq!(g.tree.get_as::<LevelSelect>(root).unwrap().selected, 1);
 }
 
 // --- Round G3: animation and sound --------------------------------------------
@@ -402,11 +412,17 @@ fn every_level_is_won_in_par_with_its_sounds() {
         let played = c.game.as_ref().unwrap();
         assert!(played.within_par(c.par as usize), "{}", file.id);
         let heard = cues(&g, &mut seen);
-        let steps = heard.iter().filter(|c| **c == Cue::Step).count();
-        assert!(steps >= 1 && steps <= moves.len(), "{}: {heard:?}", file.id);
+        // A slide after a warp out of a pool is a step of its own.
+        let count = |cue| heard.iter().filter(|c| **c == cue).count();
+        let steps = count(Cue::Step);
+        let most = moves.len() + count(Cue::Teleport);
+        assert!(steps >= 1 && steps <= most, "{}: {heard:?}", file.id);
         assert_eq!(heard.last(), Some(&Cue::Win), "{}", file.id);
         if file.id.starts_with('2') {
             assert!(heard.contains(&Cue::Push), "{}: stones are pushed", file.id);
+        }
+        if file.id.starts_with('3') {
+            assert!(heard.contains(&Cue::Teleport), "{}: pools warp", file.id);
         }
         // Every lantern lit by the end.
         for (_, id) in &c.layout.lanterns {
