@@ -68,6 +68,7 @@ ADR-001…049 live in [[50-design-decisions]] (v0.1); ADR-050 on in [[v0.2-50-de
 | 056 | [[v0.2-50-design-decisions#ADR-056: Editor Play / Stop\|Editor Play / Stop]] | ✅ V3.2 |
 | 057 | [[v0.2-50-design-decisions#ADR-057: `AnimatedSprite`, `SpriteFrames` and stdlib `Tween`\|`AnimatedSprite`, `SpriteFrames` and stdlib `Tween`]] | ✅ V2.3 |
 | 058 | [[v0.2-50-design-decisions#ADR-058: Cross-platform storage and a shared web build\|Cross-platform storage and a shared web build]] | ✅ V2.4 |
+| 060 | [[v0.2-50-design-decisions#ADR-060: Editor scene picker and instances\|Editor scene picker and instances]] | ✅ V3.3 |
 | 061 | [[v0.2-50-design-decisions#ADR-061: Editor chrome and editor-grade `ember-ui` widgets\|Editor chrome and editor-grade `ember-ui` widgets]] | ✅ V3.2b |
 
 New ADRs: copy [[ADR Template]], into [[v0.2-50-design-decisions]].

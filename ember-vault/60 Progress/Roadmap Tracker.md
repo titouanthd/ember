@@ -155,7 +155,7 @@ Rounds of [[Next Phase Plan — Engine v0.2 & Game 18]], in plan order.
 - [x] V3.1 editor tile brush *(2026-12-02, ADR-055: palette, Paint / Erase / Pick, a stroke = one `SetProperty` on `rows`, tile sets read beside the scene; 17 tests)*
 - [x] V3.2 editor Play / Stop *(2026-12-03, ADR-056: a separate play tree from `to_scene()`, F5 / toolbar / Escape, editing and the panels' keyboard off while playing, muted; Moon Gate 1-01 played to a win in the editor; 17 tests)*
 - [x] V3.2b editor UI overhaul *(2026-12-04, ADR-061: menu bar + dropdowns, flat toolbar, docked tabs, status bar, compact Noto Sans theme; `ember-ui` button styles, theme tokens, expanding children, pointer-blocking popups; 22 new tests)*
-- [ ] V3.3 scene picker + instances
+- [x] V3.3 scene picker + instances *(2026-12-05, ADR-060: Scenes dock tab to open / place, dirty switch prompts, `Document::open_with` + `AssetServer`, resave keeps `instance:` with overrides only, instance contents locked, `AddInstance`, `SceneSet` for embedded pieces; Moon Gate's levels on instances; 19 new tests)*
 - [x] V2.3 `AnimatedSprite`, `SpriteFrames`, `Tween` *(ADR-057; Jade Garden's `animation.rs` moved to `ember_stdlib::tween`)*
 - [x] V2.4 web platform: `ember_stdlib::storage` + shared `scripts/build-web.sh` *(ADR-058, 2026-12-02: accretion / jade-garden / bore-inc save through it)*
 - [ ] G3 chapters 1–2 in the editor

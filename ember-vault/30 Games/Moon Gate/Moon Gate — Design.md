@@ -56,12 +56,12 @@ The draft levels are in `src/levels.rs` as ASCII. Six of them were picked from a
 
 ## Engine bricks used
 
-Planned, by round: `TileMap` for floor and walls (V2.1 → G2 ✅), instanced piece scenes for lantern, stone and pool (V3.3), `AnimatedSprite` for the spirit and flames and `Tween` for slides (V2.3 → G3), the input action map for keys + swipe (V1.3), `change_scene` for menu ↔ level (V2.2 → G4), `Persistence<T>` for stars, `AudioServer` + `music`, `fx` for the light-up burst, `ember-ui` for menus, virtual resolution (ADR-041) for the web/mobile shell. G1 uses only `ember_stdlib::Grid` for the board.
+Planned, by round: `TileMap` for floor and walls (V2.1 → G2 ✅), instanced piece scenes for lantern, stone and pool (V3.3 ✅), `AnimatedSprite` for the spirit and flames and `Tween` for slides (V2.3 → G3), the input action map for keys + swipe (V1.3), `change_scene` for menu ↔ level (V2.2 → G4), `Persistence<T>` for stars, `AudioServer` + `music`, `fx` for the light-up burst, `ember-ui` for menus, virtual resolution (ADR-041) for the web/mobile shell. G1 uses only `ember_stdlib::Grid` for the board.
 
 ## Data files (.ron)
 
 - G1: levels are ASCII strings in `src/levels.rs` (`LevelDef { id, name, par, text }`); `Level::parse` reads them.
-- G2: `scenes/levels/<chapter>-<nn>.escene`, one per level (1-01, 1-02, 2-01 so far), with `par` and `title` as exports on the `Courtyard` root. The board is a `TileMap` whose symbols are the ASCII legend's terrain (`#` `.` `=` `x`); pieces are nodes at their cell's `position`. `scene::read_level` rebuilds the ASCII board from a scene, so the legend stays the test format. `scenes/pieces/*.escene` are the piece templates; levels place pieces as class nodes until the editor keeps `instance:` entries (V3.3). `scenes/courtyard.etileset` holds the board colours and `actions.ron` the input.
+- G2: `scenes/levels/<chapter>-<nn>.escene`, one per level (1-01, 1-02, 2-01 so far), with `par` and `title` as exports on the `Courtyard` root. The board is a `TileMap` whose symbols are the ASCII legend's terrain (`#` `.` `=` `x`); pieces are nodes at their cell's `position`. `scene::read_level` rebuilds the ASCII board from a scene, so the legend stays the test format. `scenes/pieces/*.escene` are the piece scenes; since V3.3 (ADR-060) levels place them as `instance:` entries, resolved in the game from the embedded copies (`scene::pieces()`, a `SceneSet`) and in the editor from `scenes/` (Scenes tab → Place, snapped to the board's cells). `scenes/courtyard.etileset` holds the board colours and `actions.ron` the input.
 - `assets/`: one atlas for tiles + sprites (procedural ink-wash at first, open question 2 of the plan).
 
 ## Tests
@@ -70,7 +70,7 @@ Planned, by round: `TileMap` for floor and walls (V2.1 → G2 ✅), instanced pi
 - `src/solver.rs`: shortest solution, unsolvable level, state limit.
 - `tests/rules.rs`: one scenario per rule, events, undo / restart / par.
 - `tests/levels.rs`: **every level is solvable in exactly its par** (BFS) and the solution replays through `Game`; each chapter's new piece is needed (removing it leaves no solution in par); ids unique and in order.
-- `tests/level_scenes.rs` (G2): every `.escene` level is solvable in exactly its `par` export; boards match the G1 drafts; piece templates; the `instance:` form reads the same.
+- `tests/level_scenes.rs` (G2): every `.escene` level is solvable in exactly its `par` export; boards match the G1 drafts; piece templates; every level places its pieces as `instance:` entries and reads the same board embedded, from disk and in class form (V3.3).
 - `tests/scene.rs` (G2): `SceneLoop` on mocks, keys → slide / light / push / undo / restart, every level played to a win and on to the next via scene change. The menu comes in G4.
 - `tests/editor.rs` (G2): every level and piece opens and saves byte-for-byte; a moved lantern saves, reloads and changes the board; the preview draws it. Painting with the tile brush comes in V3.1/G3.
 
